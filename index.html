@@ -157,7 +157,9 @@
   .sous-titre{font-family:var(--display);font-size:1.1rem;font-weight:700;margin:1.6rem 0 .3rem}
   .verset-jour{margin:.6rem 0 0;padding-left:.9rem;border-left:3px solid var(--orange);font-family:var(--display);font-size:1.15rem;line-height:1.45}
   .verset-jour .aide{font-family:var(--texte);font-size:.9rem;margin-top:.5rem}
-  .verset-jour .vj-comm{margin-top:.7rem;font-style:italic;line-height:1.5}
+  .verset-jour .vj-verset{margin:0 0 .5rem}
+  .verset-jour .vj-num{font-size:.7em;color:var(--orange);font-weight:700;margin-right:.25rem}
+  .verset-jour .vj-comm{margin-top:.7rem;font-style:italic;line-height:1.5;white-space:pre-line}
   .repere-axe{display:flex;justify-content:space-between;font-size:.78rem;color:var(--doux)}
   .barre-suivi{height:10px;background:var(--trait);border-radius:999px;overflow:hidden;margin:1.1rem 0 .6rem}
   .barre-suivi span{display:block;height:100%;width:0;background:var(--orange);border-radius:999px}
@@ -278,7 +280,7 @@
     <div class="boites">
       <div class="boite pleine">
         <h2 class="titre-boite">Verset du jour</h2>
-        <blockquote class="verset-jour"><p id="vj-texte"></p><p class="aide" id="vj-ref"></p><p class="aide vj-comm" id="vj-comm"></p></blockquote>
+        <blockquote class="verset-jour"><div id="vj-texte"></div><p class="aide" id="vj-ref"></p><p class="aide vj-comm" id="vj-comm"></p></blockquote>
       </div>
       <div class="boite pleine">
         <h2 class="titre-boite">Vue d’ensemble</h2>
@@ -2457,21 +2459,219 @@
     // Verset du jour : un verset tiré au hasard chaque jour (Louis Segond 1910), fixe pendant la journée
     var VJ_KEY = 'transformation-verset';
     var VERSETS = [
-      ['Psaume 23:1', 'L’Éternel est mon berger : je ne manquerai de rien.', 'Quand tout semble incertain, ce verset peut rappeler que tu n’as pas à tout porter seul. Il invite à regarder ce qui te soutient déjà, même discrètement. Tu peux prendre une minute pour le nommer.'],
-      ['Psaume 118:24', 'C’est ici la journée que l’Éternel a faite : égayons-nous et soyons dans l’allégresse.', 'Même une journée difficile peut être accueillie comme un don, sans que tout soit réglé. Ce verset invite à chercher aujourd’hui une seule raison de remercier. Une petite chose suffit pour commencer.'],
-      ['Psaume 46:2', 'Dieu est pour nous un refuge et un appui, un secours qui ne manque jamais dans la détresse.', 'Dans la détresse, ce n’est pas forcément la fin de l’histoire. Ce verset invite à garder un appui possible, même quand il est difficile à sentir. Tu peux te demander ce qui, aujourd’hui, te tient encore debout.'],
-      ['Proverbes 3:5', 'Confie-toi en l’Éternel de tout ton cœur, et ne t’appuie pas sur ta sagesse.', 'Quand tu ne comprends pas ce qui t’arrive, il est normal de vouloir tout contrôler. Ce verset invite à lâcher un peu cette recherche et à faire un pas simple, sans tout résoudre d’un coup. Ce pas peut suffire pour aujourd’hui.'],
-      ['Ésaïe 41:10', 'Ne crains rien, car je suis avec toi ; ne promène pas des regards inquiets, car je suis ton Dieu.', 'Quand la peur monte, elle paraît souvent plus grande que la réalité. Ce verset invite à revenir au présent et à te demander quel est le prochain petit pas que tu peux faire. Il n’est pas nécessaire de voir tout le chemin.'],
-      ['Jérémie 29:11', 'Car je connais les projets que j’ai formés sur vous, dit l’Éternel, projets de paix et non de malheur, afin de vous donner un avenir et de l’espérance.', 'Un avenir peut paraître fermé aujourd’hui, et c’est une épreuve réelle. Ce verset invite à garder une petite espérance, même fragile, sans exiger qu’elle soit déjà grande. Une espérance modeste reste une espérance.'],
-      ['Lamentations 3:22-23', 'Les bontés de l’Éternel ne sont pas épuisées, ses compassions ne sont pas à leur terme ; elles se renouvellent chaque matin.', 'Le matin apporte parfois une force nouvelle, même quand la nuit a été longue. Ce verset invite à regarder la journée qui commence avec un peu plus de douceur. Prends un moment pour nommer une chose simple qui tient encore.'],
-      ['Matthieu 11:28', 'Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos.', 'Si tu es épuisé, tu n’as pas à le cacher ni à faire semblant d’aller bien. Ce verset t’invite à poser ton fardeau un instant, sans avoir à le porter seul. Il peut être utile de le déposer par écrit ou dans une courte prière.'],
-      ['Jean 3:16', 'Car Dieu a tant aimé le monde qu’il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu’il ait la vie éternelle.', 'Ce verset peut rappeler que ta valeur ne dépend pas de ta performance du jour. Un jour fatigant ou décevant ne change pas ce qui compte le plus. Tu peux te demander ce que ce message touche en toi aujourd’hui.'],
-      ['Jean 14:27', 'Je vous laisse la paix, je vous donne ma paix. Je ne vous donne pas comme le monde donne. Que votre cœur ne se trouble point, et ne s’alarme point.', 'La paix évoquée ici n’est pas l’absence de problèmes. Elle peut être un calme intérieur qui grandit au milieu des difficultés. Essaie de respirer lentement et de déposer une inquiétude, même une seule.'],
-      ['Romains 8:28', 'Nous savons que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein.', 'Tout ne se comprend pas tout de suite, et certaines épreuves restent longtemps opaques. Ce verset peut aider à garder confiance que le sens peut venir plus tard, sans que tu aies à le trouver maintenant. Tu peux accepter de ne pas tout voir encore.'],
-      ['Philippiens 4:13', 'Je puis tout par celui qui me fortifie.', 'Tu n’as pas à tout réussir seul, et demander de l’aide fait partie de la force. Ce verset peut t’encourager à croire que tu peux avancer, même pas à pas. Demande-toi quelle force, même petite, tu peux prendre aujourd’hui.'],
-      ['2 Timothée 1:7', 'Car ce n’est pas un esprit de timidité que Dieu nous a donné, mais un esprit de force, d’amour et de sagesse.', 'Quand la timidité ou le découragement pèsent, il est facile d’oublier ce dont on est capable. Ce verset invite à te rappeler une fois où tu as tenu bon, même imparfaitement. Ce souvenir peut redonner du courage pour la suite.'],
-      ['Galates 5:22', 'Le fruit de l’Esprit, c’est l’amour, la joie, la paix, la patience, la bonté, la bienveillance, la foi, la douceur, la tempérance.', 'Ces qualités grandissent souvent doucement, sans qu’on les remarque tout de suite. Ce verset peut t’inviter à regarder ce qui a changé en toi, même légèrement. Repère une seule qualité que tu as remarquée cette semaine.']
-    ];
+  [
+    "Psaume 23:1",
+    [
+      [
+        1,
+        "L’Éternel est mon berger : je ne manquerai de rien."
+      ]
+    ],
+    "Je proclame que le Seigneur est mon berger, et que je ne manquerai de rien.\nQuand tout semble incertain, je déclare que je ne porte pas tout seul.\nJe reconnais aujourd’hui ce qui me soutient déjà, et je m’appuie sur cette paix."
+  ],
+  [
+    "Psaume 118:24",
+    [
+      [
+        1,
+        "C’est ici la journée que l’Éternel a faite : égayons-nous et soyons dans l’allégresse."
+      ]
+    ],
+    "Je proclame que ce jour est celui que le Seigneur a fait, et je choisis de m’en réjouir.\nMême si tout n’est pas réglé, je déclare que je l’accueille comme un don.\nJe cherche une seule raison de remercier et je la fais mienne."
+  ],
+  [
+    "Psaume 46:2",
+    [
+      [
+        1,
+        "Dieu est pour nous un refuge et un appui, un secours qui ne manque jamais dans la détresse."
+      ]
+    ],
+    "Je proclame que Dieu est mon refuge et mon appui, même dans la détresse.\nJe déclare que ce n’est pas la fin de mon histoire.\nJe m’accroche à cet appui, même quand je le ressens à peine."
+  ],
+  [
+    "Proverbes 3:5",
+    [
+      [
+        1,
+        "Confie-toi en l’Éternel de tout ton cœur, et ne t’appuie pas sur ta sagesse."
+      ]
+    ],
+    "Je confie mon chemin au Seigneur de tout mon cœur, et je renonce à tout contrôler.\nJe déclare que je ne m’appuie pas seulement sur ma propre sagesse.\nJe fais aujourd’hui le pas simple qui m’est donné."
+  ],
+  [
+    "Ésaïe 41:10",
+    [
+      [
+        1,
+        "Ne crains rien, car je suis avec toi ; ne promène pas des regards inquiets, car je suis ton Dieu."
+      ]
+    ],
+    "Je proclame : ne crains rien, car le Seigneur est avec moi.\nQuand la peur monte, je déclare que je ne regarde pas autour de moi avec inquiétude.\nJe reviens au présent et je fais le prochain petit pas."
+  ],
+  [
+    "Jérémie 29:11",
+    [
+      [
+        1,
+        "Car je connais les projets que j’ai formés sur vous, dit l’Éternel, projets de paix et non de malheur, afin de vous donner un avenir et de l’espérance."
+      ]
+    ],
+    "Je proclame que l’avenir est porteur d’espérance, même quand il paraît fermé.\nJe déclare que je garde une petite espérance, aussi fragile soit-elle.\nJe la laisse grandir en moi, pas à pas."
+  ],
+  [
+    "Lamentations 3:22-23",
+    [
+      [
+        1,
+        "Les bontés de l’Éternel ne sont pas épuisées, ses compassions ne sont pas à leur terme ; elles se renouvellent chaque matin."
+      ]
+    ],
+    "Je proclame que les bontés du Seigneur ne sont pas épuisées, et qu’elles se renouvellent chaque matin.\nJe déclare que ce matin m’apporte une force nouvelle.\nJe nomme une chose simple qui tient encore dans ma vie, et je remercie."
+  ],
+  [
+    "Matthieu 11:28",
+    [
+      [
+        1,
+        "Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos."
+      ]
+    ],
+    "Je viens à toi, Seigneur, fatigué et chargé, et je proclame que tu me donnes le repos.\nJe dépose mon fardeau un instant, sans avoir à le porter seul.\nJe déclare que je ne fais pas semblant d’aller bien."
+  ],
+  [
+    "Jean 3:16",
+    [
+      [
+        1,
+        "Car Dieu a tant aimé le monde qu’il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu’il ait la vie éternelle."
+      ]
+    ],
+    "Je proclame que Dieu a tant aimé le monde, et que je suis compris dans cet amour.\nJe déclare que ma valeur ne dépend pas de ma performance du jour.\nJe reçois cette vérité pour aujourd’hui."
+  ],
+  [
+    "Jean 14:27",
+    [
+      [
+        1,
+        "Je vous laisse la paix, je vous donne ma paix. Je ne vous donne pas comme le monde donne. Que votre cœur ne se trouble point, et ne s’alarme point."
+      ]
+    ],
+    "Je proclame la paix que le Seigneur me laisse, et qui ne dépend pas des circonstances.\nJe déclare que mon cœur ne se trouble point et ne s’alarme point.\nJe respire lentement et je dépose une seule inquiétude."
+  ],
+  [
+    "Romains 8:28",
+    [
+      [
+        1,
+        "Nous savons que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein."
+      ]
+    ],
+    "Je proclame que toutes choses concourent au bien de ceux qui aiment Dieu.\nJe déclare que je ne vois pas encore tout le sens, et que je garde confiance.\nJ’accepte de ne pas tout comprendre aujourd’hui."
+  ],
+  [
+    "Philippiens 4:13",
+    [
+      [
+        1,
+        "Je puis tout par celui qui me fortifie."
+      ]
+    ],
+    "Je proclame que je puis tout par celui qui me fortifie.\nJe déclare que je n’ai pas à tout réussir seul, et que demander de l’aide est aussi une force.\nJ’avance, même pas à pas, dans la force qui m’est donnée."
+  ],
+  [
+    "2 Timothée 1:7",
+    [
+      [
+        1,
+        "Car ce n’est pas un esprit de timidité que Dieu nous a donné, mais un esprit de force, d’amour et de sagesse."
+      ]
+    ],
+    "Je proclame que Dieu ne m’a pas donné un esprit de timidité, mais un esprit de force, d’amour et de sagesse.\nJe déclare que le découragement ne définit pas ce que je suis.\nJe me souviens d’une fois où j’ai tenu bon, et je retrouve du courage."
+  ],
+  [
+    "Galates 5:22",
+    [
+      [
+        1,
+        "Le fruit de l’Esprit, c’est l’amour, la joie, la paix, la patience, la bonté, la bienveillance, la foi, la douceur, la tempérance."
+      ]
+    ],
+    "Je proclame que le fruit de l’Esprit grandit en moi, même doucement.\nJe déclare que je reconnais déjà quelque chose de ce fruit dans ma vie.\nJe repère une seule qualité qui s’est affirmée cette semaine, et je la remercie."
+  ],
+  [
+    "Jean 7:37-39",
+    [
+      [
+        37,
+        "Le dernier jour, le grand jour de la fête, Jésus, debout, s’écria, en disant : Si quelqu’un a soif, qu’il vienne à moi et qu’il boive."
+      ],
+      [
+        38,
+        "Celui qui croit en moi, des fleuves d’eau vive couleront de son sein, selon que dit l’Écriture."
+      ],
+      [
+        39,
+        "Il disait cela de l’Esprit que devaient recevoir ceux qui croiraient en lui ; car le Saint-Esprit n’avait pas encore été donné, parce que Jésus n’avait pas encore été glorifié."
+      ]
+    ],
+    "Je proclame que si j’ai soif, je peux venir à Jésus et boire.\nJe déclare que l’eau vive peut couler de mon cœur, même quand je me sens à sec.\nJe reçois cette promesse pour aujourd’hui."
+  ],
+  [
+    "Psaume 23:1-4",
+    [
+      [
+        1,
+        "L’Éternel est mon berger : je ne manquerai de rien."
+      ],
+      [
+        2,
+        "Il me fait reposer dans de verts pâturages, il me dirige près des eaux paisibles."
+      ],
+      [
+        3,
+        "Il restaure mon âme, il me conduit dans les sentiers de la justice, à cause de son nom."
+      ],
+      [
+        4,
+        "Quand je marche dans la vallée de l’ombre de la mort, je ne crains aucun mal, car tu es avec moi : ta houlette et ton bâton me rassurent."
+      ]
+    ],
+    "Je proclame que le Seigneur est mon berger, et que je ne manquerai de rien.\nJe déclare que je peux marcher dans la vallée sans craindre le mal.\nJe m’appuie sur sa houlette et sur son bâton, qui me rassurent."
+  ],
+  [
+    "Philippiens 4:6-7",
+    [
+      [
+        6,
+        "Ne vous inquiétez de rien ; mais en toute chose faites connaître vos besoins à Dieu par des prières et des supplications, avec des actions de grâces."
+      ],
+      [
+        7,
+        "Et la paix de Dieu, qui surpasse toute intelligence, gardera vos cœurs et vos pensées en Jésus-Christ."
+      ]
+    ],
+    "Je proclame que je n’ai pas à m’inquiéter de tout.\nJe présente mes besoins à Dieu avec prière et actions de grâces.\nJe déclare que la paix de Dieu gardera mon cœur et mes pensées en Jésus-Christ."
+  ],
+  [
+    "Ésaïe 40:29-31",
+    [
+      [
+        29,
+        "Il donne de la force à celui qui est fatigué, et il augmente la vigueur de celui qui est sans puissance."
+      ],
+      [
+        30,
+        "Les jeunes gens seront fatigués et las, et les hommes faits chancelleront ;"
+      ],
+      [
+        31,
+        "mais ceux qui se confient en l’Éternel renouvellent leur force, ils prennent le vol comme les aigles, ils courent et ne se lassent point, ils marchent et ne se fatiguent point."
+      ]
+    ],
+    "Je proclame que le Seigneur donne de la force à celui qui est fatigué.\nJe déclare que ceux qui se confient en l’Éternel renouvellent leur force.\nJe prends aujourd’hui un nouvel élan, et je ne me lasse pas de marcher."
+  ]
+];
     function versetDuJour() {
       var jour = todayKey();
       var m = null;
@@ -2487,7 +2687,19 @@
     }
     function renderVerset() {
       var v = versetDuJour();
-      $('vj-texte').textContent = '« ' + v[1] + ' »';
+      var zone = $('vj-texte');
+      zone.textContent = '';
+      var passage = v[1].length > 1;
+      v[1].forEach(function (vs) {
+        var p = make('p', 'vj-verset');
+        if (passage) {
+          p.appendChild(make('sup', 'vj-num', String(vs[0])));
+          p.appendChild(document.createTextNode(vs[1]));
+        } else {
+          p.textContent = '« ' + vs[1] + ' »';
+        }
+        zone.appendChild(p);
+      });
       $('vj-ref').textContent = v[0];
       $('vj-comm').textContent = v[2];
     }
