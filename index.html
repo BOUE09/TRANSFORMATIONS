@@ -155,6 +155,9 @@
   .repere-bar .barre-suivi{margin:0}
   .repere-bar::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,rgba(0,0,0,.14) 1px,transparent 1px);background-size:25% 100%;background-repeat:repeat-x}
   .sous-titre{font-family:var(--display);font-size:1.1rem;font-weight:700;margin:1.6rem 0 .3rem}
+  .verset-jour{margin:.6rem 0 0;padding-left:.9rem;border-left:3px solid var(--orange);font-family:var(--display);font-size:1.15rem;line-height:1.45}
+  .verset-jour .aide{font-family:var(--texte);font-size:.9rem;margin-top:.5rem}
+  .verset-jour .vj-comm{margin-top:.7rem;font-style:italic;line-height:1.5}
   .repere-axe{display:flex;justify-content:space-between;font-size:.78rem;color:var(--doux)}
   .barre-suivi{height:10px;background:var(--trait);border-radius:999px;overflow:hidden;margin:1.1rem 0 .6rem}
   .barre-suivi span{display:block;height:100%;width:0;background:var(--orange);border-radius:999px}
@@ -273,6 +276,10 @@
     </nav>
 <section id="vue-kpi" hidden>
     <div class="boites">
+      <div class="boite pleine">
+        <h2 class="titre-boite">Verset du jour</h2>
+        <blockquote class="verset-jour"><p id="vj-texte"></p><p class="aide" id="vj-ref"></p><p class="aide vj-comm" id="vj-comm"></p></blockquote>
+      </div>
       <div class="boite pleine">
         <h2 class="titre-boite">Vue d’ensemble</h2>
         <div class="chiffres">
@@ -2447,7 +2454,45 @@
       });
       c.appendChild(leg);
     }
+    // Verset du jour : un verset tiré au hasard chaque jour (Louis Segond 1910), fixe pendant la journée
+    var VJ_KEY = 'transformation-verset';
+    var VERSETS = [
+      ['Psaume 23:1', 'L’Éternel est mon berger : je ne manquerai de rien.', 'Quand tout semble incertain, ce verset peut rappeler que tu n’as pas à tout porter seul. Il invite à regarder ce qui te soutient déjà, même discrètement. Tu peux prendre une minute pour le nommer.'],
+      ['Psaume 118:24', 'C’est ici la journée que l’Éternel a faite : égayons-nous et soyons dans l’allégresse.', 'Même une journée difficile peut être accueillie comme un don, sans que tout soit réglé. Ce verset invite à chercher aujourd’hui une seule raison de remercier. Une petite chose suffit pour commencer.'],
+      ['Psaume 46:2', 'Dieu est pour nous un refuge et un appui, un secours qui ne manque jamais dans la détresse.', 'Dans la détresse, ce n’est pas forcément la fin de l’histoire. Ce verset invite à garder un appui possible, même quand il est difficile à sentir. Tu peux te demander ce qui, aujourd’hui, te tient encore debout.'],
+      ['Proverbes 3:5', 'Confie-toi en l’Éternel de tout ton cœur, et ne t’appuie pas sur ta sagesse.', 'Quand tu ne comprends pas ce qui t’arrive, il est normal de vouloir tout contrôler. Ce verset invite à lâcher un peu cette recherche et à faire un pas simple, sans tout résoudre d’un coup. Ce pas peut suffire pour aujourd’hui.'],
+      ['Ésaïe 41:10', 'Ne crains rien, car je suis avec toi ; ne promène pas des regards inquiets, car je suis ton Dieu.', 'Quand la peur monte, elle paraît souvent plus grande que la réalité. Ce verset invite à revenir au présent et à te demander quel est le prochain petit pas que tu peux faire. Il n’est pas nécessaire de voir tout le chemin.'],
+      ['Jérémie 29:11', 'Car je connais les projets que j’ai formés sur vous, dit l’Éternel, projets de paix et non de malheur, afin de vous donner un avenir et de l’espérance.', 'Un avenir peut paraître fermé aujourd’hui, et c’est une épreuve réelle. Ce verset invite à garder une petite espérance, même fragile, sans exiger qu’elle soit déjà grande. Une espérance modeste reste une espérance.'],
+      ['Lamentations 3:22-23', 'Les bontés de l’Éternel ne sont pas épuisées, ses compassions ne sont pas à leur terme ; elles se renouvellent chaque matin.', 'Le matin apporte parfois une force nouvelle, même quand la nuit a été longue. Ce verset invite à regarder la journée qui commence avec un peu plus de douceur. Prends un moment pour nommer une chose simple qui tient encore.'],
+      ['Matthieu 11:28', 'Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos.', 'Si tu es épuisé, tu n’as pas à le cacher ni à faire semblant d’aller bien. Ce verset t’invite à poser ton fardeau un instant, sans avoir à le porter seul. Il peut être utile de le déposer par écrit ou dans une courte prière.'],
+      ['Jean 3:16', 'Car Dieu a tant aimé le monde qu’il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu’il ait la vie éternelle.', 'Ce verset peut rappeler que ta valeur ne dépend pas de ta performance du jour. Un jour fatigant ou décevant ne change pas ce qui compte le plus. Tu peux te demander ce que ce message touche en toi aujourd’hui.'],
+      ['Jean 14:27', 'Je vous laisse la paix, je vous donne ma paix. Je ne vous donne pas comme le monde donne. Que votre cœur ne se trouble point, et ne s’alarme point.', 'La paix évoquée ici n’est pas l’absence de problèmes. Elle peut être un calme intérieur qui grandit au milieu des difficultés. Essaie de respirer lentement et de déposer une inquiétude, même une seule.'],
+      ['Romains 8:28', 'Nous savons que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein.', 'Tout ne se comprend pas tout de suite, et certaines épreuves restent longtemps opaques. Ce verset peut aider à garder confiance que le sens peut venir plus tard, sans que tu aies à le trouver maintenant. Tu peux accepter de ne pas tout voir encore.'],
+      ['Philippiens 4:13', 'Je puis tout par celui qui me fortifie.', 'Tu n’as pas à tout réussir seul, et demander de l’aide fait partie de la force. Ce verset peut t’encourager à croire que tu peux avancer, même pas à pas. Demande-toi quelle force, même petite, tu peux prendre aujourd’hui.'],
+      ['2 Timothée 1:7', 'Car ce n’est pas un esprit de timidité que Dieu nous a donné, mais un esprit de force, d’amour et de sagesse.', 'Quand la timidité ou le découragement pèsent, il est facile d’oublier ce dont on est capable. Ce verset invite à te rappeler une fois où tu as tenu bon, même imparfaitement. Ce souvenir peut redonner du courage pour la suite.'],
+      ['Galates 5:22', 'Le fruit de l’Esprit, c’est l’amour, la joie, la paix, la patience, la bonté, la bienveillance, la foi, la douceur, la tempérance.', 'Ces qualités grandissent souvent doucement, sans qu’on les remarque tout de suite. Ce verset peut t’inviter à regarder ce qui a changé en toi, même légèrement. Repère une seule qualité que tu as remarquée cette semaine.']
+    ];
+    function versetDuJour() {
+      var jour = todayKey();
+      var m = null;
+      try { m = JSON.parse(localStorage.getItem(VJ_KEY) || 'null'); } catch (e) { m = null; }
+      if (!m || m.date !== jour || !VERSETS[m.i]) {
+        var precedent = (m && VERSETS[m.i]) ? m.i : -1;
+        var i;
+        do { i = Math.floor(Math.random() * VERSETS.length); } while (VERSETS.length > 1 && i === precedent);
+        m = { date: jour, i: i };
+        try { localStorage.setItem(VJ_KEY, JSON.stringify(m)); } catch (e) { /* stockage indisponible : tirage à chaque chargement */ }
+      }
+      return VERSETS[m.i];
+    }
+    function renderVerset() {
+      var v = versetDuJour();
+      $('vj-texte').textContent = '« ' + v[1] + ' »';
+      $('vj-ref').textContent = v[0];
+      $('vj-comm').textContent = v[2];
+    }
     function renderKpi() {
+      renderVerset();
       var days = allDays();
       var medTot = 0;
       days.forEach(function (k) { medTot += validMeds(k).length; });
