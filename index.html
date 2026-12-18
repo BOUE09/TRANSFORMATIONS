@@ -228,6 +228,7 @@
   .graphique .axe{stroke:var(--trait);stroke-width:1}
   .graphique text{font-family:var(--texte);font-size:11px;fill:var(--doux)}
   .graphique .courbe{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+  .graphique .bande{stroke:none;opacity:.9}
   .graphique .point{stroke:var(--carte);stroke-width:2}
   .donut-zone{display:grid;grid-template-columns:9rem 1fr;gap:1rem;align-items:center}
   @media (max-width:480px){.donut-zone{grid-template-columns:1fr}}
@@ -2408,32 +2409,36 @@
       function debutAn(y) { var j = y + '-01-01'; return premiere > j ? premiere : j; }
 
       var pts = [];
-      function ajoute(etiq, fin) {
+      function ajoute(etiq, fin, debutP) {
         var d0 = debutAn(+fin.slice(0, 4));
         if (d0 > fin) return;
-        var t = taux(d0, fin), k = compte(d0, fin);
+        var t = taux(d0, fin), k = compte(debutP && debutP > premiere ? debutP : premiere, fin);
         pts.push({ etiq: etiq, med: t.med, lec: t.lec, chap: k.chap, nmed: k.nmed });
       }
 
       var fins = [];
       if (mode === 'jour' || mode === 'semaine') {
+        var lastFin = null;
         for (var d = premiere; d <= aujourd; d = addDays(d, 1)) {
-          if (mode === 'jour' || parseKey(d).getDay() === 0 || d === aujourd) fins.push({ fin: d, etiq: dateCourte(d) });
+          if (mode === 'jour' || parseKey(d).getDay() === 0 || d === aujourd) {
+            fins.push({ fin: d, etiq: dateCourte(d), debut: lastFin ? addDays(lastFin, 1) : premiere });
+            lastFin = d;
+          }
         }
       } else {
         if (mode === 'annee') {
-          for (var b = anneeP; b < anneeC; b++) fins.push({ fin: b + '-12-31', etiq: String(b) });
+          for (var b = anneeP; b < anneeC; b++) fins.push({ fin: b + '-12-31', etiq: String(b), debut: b + '-01-01' });
         }
         for (var a = (mode === 'annee' ? anneeC : anneeP); a <= anneeC; a++) {
           for (var m = 1; m <= 12; m++) {
             if (a + '-' + pad(m) + '-01' > aujourd) break;
             var fm = keyOf(new Date(a, m, 0));
             if (fm > aujourd) fm = aujourd;
-            fins.push({ fin: fm, etiq: new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }) + ' ' + String(a).slice(2) });
+            fins.push({ fin: fm, etiq: new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }) + ' ' + String(a).slice(2), debut: a + '-' + pad(m) + '-01' });
           }
         }
       }
-      fins.forEach(function (x) { ajoute(x.etiq, x.fin); });
+      fins.forEach(function (x) { ajoute(x.etiq, x.fin, x.debut); });
       if (!pts.length) return;
 
       var maxC = 1;
@@ -2462,12 +2467,13 @@
       var series = [
         { nom: 'Méditation (%)', couleur: 'var(--orange)', cle: 'med', f: Y, pointille: false, pct: true },
         { nom: 'Lecture (%)', couleur: 'var(--indigo)', cle: 'lec', f: Y, pointille: false, pct: true },
-        { nom: 'Chapitres lus (nombre)', couleur: 'var(--indigo)', cle: 'chap', f: Y2, pointille: true, pct: false },
-        { nom: 'Méditations validées (nombre)', couleur: 'var(--orange)', cle: 'nmed', f: Y2, pointille: true, pct: false }
+        { nom: 'Chapitres lus (nombre)', couleur: 'var(--indigo)', cle: 'chap', f: Y2, pointille: false, pct: false },
+        { nom: 'Méditations validées (nombre)', couleur: 'var(--orange)', cle: 'nmed', f: Y2, pointille: false, pct: false }
       ];
       series.forEach(function (se) {
+        var tirets = se.pct ? '' : ';stroke-dasharray:6 4';
         var pl2 = pts.map(function (p, i) { return X(i) + ',' + se.f(p[se.cle]); }).join(' ');
-        svgEl('polyline', { points: pl2, 'class': 'courbe', style: 'stroke:' + se.couleur + (se.pointille ? ';stroke-dasharray:6 4' : '') }, svg);
+        svgEl('polyline', { points: pl2, 'class': 'courbe', style: 'stroke:' + se.couleur + tirets }, svg);
         pts.forEach(function (p, i) {
           var cc = svgEl('circle', { cx: X(i), cy: se.f(p[se.cle]), r: 3.5, 'class': 'point', style: 'fill:' + se.couleur }, svg);
           var ti = svgEl('title', {}, cc);
@@ -2486,7 +2492,128 @@
       });
       c.appendChild(leg);
     }
+    function donut(c, parts) {
+      c.textContent = '';
+      var vrais = parts.filter(function (p) { return p.valeur > 0; });
+      if (!vrais.length) { pasDeDonnees(c); return; }
+      var total = vrais.reduce(function (s, p) { return s + p.valeur; }, 0);
+      var svg = svgEl('svg', { viewBox: '0 0 160 160', role: 'img', 'aria-label': 'Répartition' }, c);
+      var r = 60, circ = 2 * Math.PI * r, acc = 0;
+      vrais.forEach(function (p) {
+        var len = p.valeur / total * circ;
+        var seg = svgEl('circle', { cx: 80, cy: 80, r: r, fill: 'none', 'stroke-width': 24,
+          'stroke-dasharray': len + ' ' + (circ - len), 'stroke-dashoffset': -acc,
+          transform: 'rotate(-90 80 80)', style: 'stroke:' + p.couleur }, svg);
+        var ti = svgEl('title', {}, seg);
+        ti.textContent = p.nom + ' : ' + p.valeur;
+        acc += len;
+      });
+      var liste = make('ul', 'donut-liste');
+      vrais.forEach(function (p) {
+        var li = make('li', null);
+        var i = make('i', null);
+        i.setAttribute('style', '--c:' + p.couleur);
+        li.appendChild(i);
+        li.appendChild(document.createTextNode(p.nom + ' · ' + p.valeur + ' (' + Math.round(p.valeur / total * 100) + ' %)'));
+        liste.appendChild(li);
+      });
+      c.appendChild(liste);
+    }
+    function barresH(c, items) {
+      c.textContent = '';
+      var vrais = items.filter(function (it) { return it.valeur > 0; });
+      if (!vrais.length) { pasDeDonnees(c); return; }
+      var max = Math.max.apply(null, vrais.map(function (it) { return it.valeur; }));
+      vrais.forEach(function (it) {
+        var ligne = make('div', 'barre-h');
+        ligne.appendChild(make('span', 'nom', it.nom));
+        var piste = make('div', 'piste');
+        var plein = make('span', 'plein');
+        plein.style.width = Math.round(it.valeur / max * 100) + '%';
+        piste.appendChild(plein);
+        ligne.appendChild(piste);
+        ligne.appendChild(make('span', 'val', String(it.valeur)));
+        c.appendChild(ligne);
+      });
+    }
+    function topN(obj, n) {
+      return Object.keys(obj).map(function (k) { return { nom: k, valeur: obj[k] }; })
+        .sort(function (a, b) { return b.valeur - a.valeur; }).slice(0, n);
+    }
+    function renderGraphiques() {
+      var debut = lundiDe(todayKey());
+      var semaines = [];
+      for (var i = 11; i >= 0; i--) semaines.push(addDays(debut, -7 * i));
+      var etSem = semaines.map(dateCourte);
+      var medsS = semaines.map(function (L) { var t = 0; for (var d = 0; d < 7; d++) t += validMeds(addDays(L, d)).length; return t; });
+      var completS = semaines.map(function (L) { var t = 0; for (var d = 0; d < 7; d++) if (fullOk(addDays(L, d))) t++; return t; });
 
+      // Chapitres lus : date de première lecture de chaque chapitre, cumulée par semaine
+      var premiere = {};
+      plan.entrees.forEach(function (e) {
+        e.chapitres.forEach(function (c) {
+          var cle = e.livre + '-' + c;
+          if (!premiere[cle] || e.date < premiere[cle]) premiere[cle] = e.date;
+        });
+      });
+      var datesCh = Object.keys(premiere).map(function (k) { return premiere[k]; });
+      var cumul = semaines.map(function (L) { var fin = addDays(L, 6); return datesCh.filter(function (d) { return d <= fin; }).length; });
+      courbe($('ch-semaines'), [
+        { nom: 'Méditations validées', couleur: 'var(--orange)', valeurs: medsS },
+        { nom: 'Jours complets', couleur: 'var(--vert)', valeurs: completS },
+        { nom: 'Chapitres lus (cumul)', couleur: 'var(--indigo)', valeurs: cumul }
+      ], etSem);
+
+      // Six derniers mois : gratitude et journal
+      var maintenant = new Date();
+      var mois = [], etMois = [];
+      for (var m = 5; m >= 0; m--) {
+        var d0 = new Date(maintenant.getFullYear(), maintenant.getMonth() - m, 1);
+        mois.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1));
+        etMois.push(d0.toLocaleDateString('fr-FR', { month: 'short' }));
+      }
+      courbe($('ch-mois'), [
+        { nom: 'Gratitude', couleur: 'var(--soleil)', valeurs: mois.map(function (mo) { return spi.gratitude.filter(function (x) { return txt(x.date).slice(0, 7) === mo; }).length; }) },
+        { nom: 'Journal', couleur: 'var(--indigo)', valeurs: mois.map(function (mo) { return spi.journal.filter(function (x) { return txt(x.date).slice(0, 7) === mo; }).length; }) }
+      ], etMois);
+
+      // Répartitions
+      var cats = {};
+      spi.journal.forEach(function (x) { var c = txt(x.categorie) || 'Sans catégorie'; cats[c] = (cats[c] || 0) + 1; });
+      donut($('ch-journal-cat'), Object.keys(cats).map(function (c, i) { return { nom: c, valeur: cats[c], couleur: PALETTE[i % PALETTE.length] }; }));
+
+      var statuts = {};
+      spi.priere.forEach(function (x) { var st = statutLib(x.statut); statuts[st] = (statuts[st] || 0) + 1; });
+      donut($('ch-prieres-statut'), Object.keys(statuts).map(function (st, i) { return { nom: st, valeur: statuts[st], couleur: PALETTE[i % PALETTE.length] }; }));
+
+      var livres = {};
+      allDays().forEach(function (k) {
+        validMeds(k).forEach(function (m2) { var l = livreNom(m2.livre) || 'Sans livre'; livres[l] = (livres[l] || 0) + 1; });
+      });
+      barresH($('ch-livres'), topN(livres, 6));
+
+      var jours = [0, 0, 0, 0, 0, 0, 0];
+      allDays().forEach(function (k) { if (medOk(k)) jours[(parseKey(k).getDay() + 6) % 7]++; });
+      barresH($('ch-jours'), ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(function (n2, i) { return { nom: n2, valeur: jours[i] }; }));
+
+      var tags = {};
+      spi.journal.forEach(function (x) {
+        txt(x.tags).split(',').map(function (t) { return t.trim().toLowerCase(); }).filter(Boolean)
+          .forEach(function (t) { tags[t] = (tags[t] || 0) + 1; });
+      });
+      barresH($('ch-tags'), topN(tags, 8));
+    }
+
+    function periodeCourbe(premiere, aujourd) {
+      var pP = parseKey(premiere), pA = parseKey(aujourd);
+      var J = Math.round((pA - pP) / 86400000) + 1;
+      var M = (pA.getFullYear() - pP.getFullYear()) * 12 + (pA.getMonth() - pP.getMonth());
+      var A = pA.getFullYear() - pP.getFullYear();
+      if (J < 30) return 'jour';
+      if (A > 3) return 'annee';
+      if (M > 6) return 'mois';
+      return 'semaine';
+    }
     // Verset du jour : un verset tiré au hasard chaque jour (Louis Segond 1910), fixe pendant la journée
     var VJ_KEY = 'transformation-verset';
     var VERSETS = [
