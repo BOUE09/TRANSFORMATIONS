@@ -129,6 +129,8 @@
     font-family:var(--display);font-size:1.12rem;font-weight:600;color:var(--encre);cursor:pointer;
     white-space:pre-wrap;overflow-wrap:anywhere;
   }
+  .titre-verset.mq-ref{font-weight:700}
+  .mq-extrait,.mq-verset{font-family:var(--texte);font-size:12px;font-weight:400;line-height:1.5;color:var(--encre);white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem 0 0}
   .titre-verset:hover{color:var(--indigo);text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:4px}
   .date{color:var(--doux);font-size:.88rem;font-weight:600}
   .contenu-verset{font-family:var(--display);font-size:1.3rem;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem 0;letter-spacing:-.01em}
@@ -1119,14 +1121,15 @@
           retour.type = 'button';
           retour.addEventListener('click', function () { ouvert[cle] = null; redessiner(); });
           bloc.appendChild(retour);
-          bloc.appendChild(make('p', 'contenu-verset', it.entete));
+          bloc.appendChild(make('p', it.classe || 'contenu-verset', it.entete));
           bloc.appendChild(make('span', 'date', it.date));
           it.corps(bloc);
         } else {
-          var b = make('button', 'titre-verset', it.titre);
+          var b = make('button', 'titre-verset' + (it.classeTitre ? ' ' + it.classeTitre : ''), it.titre);
           b.type = 'button';
           b.addEventListener('click', function () { ouvert[cle] = it.id; redessiner(); });
           bloc.appendChild(b);
+          if (it.extrait) bloc.appendChild(make('p', 'mq-extrait', it.extrait));
           bloc.appendChild(make('span', 'date', it.date));
         }
         container.appendChild(bloc);
@@ -1300,8 +1303,11 @@
       listeIsolee(box, 'mqEcrits', items.map(function (x) {
         return {
           id: x.id,
-          titre: firstLine(x.verset) || 'Verset non renseigné',
+          titre: txt(x.reference) || firstLine(x.verset) || 'Verset non renseigné',
+          classeTitre: 'mq-ref',
+          extrait: txt(x.verset),
           entete: x.verset,
+          classe: 'mq-verset',
           date: longDate(x.date),
           corps: corpsMqPlus(x)
         };
