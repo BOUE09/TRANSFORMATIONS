@@ -906,6 +906,23 @@
       if (text != null) el.textContent = text;
       return el;
     }
+    // Sujets de prière : une ligne par sujet, chaque ligne commence par « - » (les tirets saisis sont ignorés)
+    function sujetsFormat(t) {
+      return String(t || '').split('\n').map(function (l) {
+        var c = l.replace(/^\s*-+\s*/, '').trim();
+        return c ? '- ' + c : '';
+      }).filter(function (l) { return l !== ''; }).join('\n');
+    }
+    function sujetsEntree(el) {
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.shiftKey) return;
+        e.preventDefault();
+        var a = el.selectionStart, b = el.selectionEnd, v = el.value;
+        el.value = v.slice(0, a) + '\n- ' + v.slice(b);
+        el.selectionStart = el.selectionEnd = a + 3;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
     function newId() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
     function txt(v) { return v == null ? '' : String(v); }
     function firstLine(v) { return txt(v).split('\n')[0].trim(); }
@@ -1035,6 +1052,7 @@
     function fillEnsForm() {
       ENS_FIELDS.concat(ENS_EXTRA).forEach(function (f) { fieldEl('enseignement', f[0]).value = ensRaw(currentDay, f[0]); });
     }
+    sujetsEntree($('resume'));
     document.querySelectorAll('[data-field]').forEach(function (el) {
       el.addEventListener('input', function () {
         var f = el.dataset.field;
@@ -1048,7 +1066,7 @@
         } else if (el.dataset.type === 'enseignement') {
           entry(currentDay).enseignement[f] = el.value;
         } else {
-          entry(currentDay).lecture[f] = el.value;
+          entry(currentDay).lecture[f] = f === 'resume' ? sujetsFormat(el.value) : el.value;
         }
         clearTimeout(timer);
         timer = setTimeout(function () { save(); refreshAll(); }, 400);
@@ -3011,10 +3029,11 @@
                 tl.value = txt(cible.livre); tl.setAttribute('aria-label', 'Passage biblique'); tl.placeholder = 'Passage biblique';
                 var tr = make('textarea', null, null);
                 tr.value = txt(cible.resume); tr.setAttribute('aria-label', 'Sujets de prière'); tr.placeholder = 'Sujets de prière';
+                sujetsEntree(tr);
                 var sv = make('button', 'bouton-texte', 'Enregistrer'); sv.type = 'button';
                 sv.addEventListener('click', function () {
                   cible.livre = tl.value.trim();
-                  cible.resume = tr.value.trim();
+                  cible.resume = sujetsFormat(tr.value);
                   lecEdition = null;
                   save(); refreshAll();
                 });
