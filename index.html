@@ -101,7 +101,7 @@
     color:var(--encre);background:var(--carte);font-size:.98rem;
   }
   .aide{color:var(--doux);font-size:.92rem;margin:0}
-  .rangee{display:flex;flex-wrap:wrap;gap:.6rem 1.1rem;align-items:center;justify-content:space-between}
+  .rangee{display:flex;flex-wrap:wrap;gap:.6rem 1.1rem;align-items:center;justify-content:center}
 
   /* Boutons : pleins, arrondis, avec un appui visible */
   .bouton{
@@ -111,6 +111,8 @@
   }
   .bouton:hover{filter:brightness(1.05)}
   .bouton:active{transform:translateY(3px);box-shadow:0 1px 0 #B63C10}
+  /* Boutons centrés partout dans l'application (titres repliables et onglets exclus) */
+  .bouton,.bouton-texte,.retour{display:flex;width:fit-content;max-width:100%;margin-left:auto;margin-right:auto;justify-content:center;text-align:center}
   .bouton-texte{
     appearance:none;background:none;border:0;padding:.3rem 0;font:inherit;font-weight:600;
     color:var(--indigo);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;
@@ -130,6 +132,7 @@
     white-space:pre-wrap;overflow-wrap:anywhere;
   }
   .titre-verset.mq-ref{font-weight:700}
+  .lec-texte{font-family:var(--texte);font-size:1rem;font-weight:400;line-height:1.5;color:var(--encre);white-space:pre-wrap;overflow-wrap:anywhere;margin:.3rem 0 0}
   .mq-extrait,.mq-verset{font-family:var(--texte);font-size:12px;font-weight:400;line-height:1.5;color:var(--encre);white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem 0 0}
   .titre-verset:hover{color:var(--indigo);text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:4px}
   .date{color:var(--doux);font-size:.88rem;font-weight:600}
@@ -564,13 +567,16 @@
     <div class="boite fixe">
       <div class="meta-form">
         <div class="champ">
-          <label class="champ-label" for="livre">Livre</label>
-          <input type="text" id="livre" data-type="lecture" data-field="livre" placeholder="Ex. Romains">
+          <label class="champ-label" for="livre">Passage biblique</label>
+          <textarea id="livre" data-type="lecture" data-field="livre" placeholder="Écris le verset ou le passage lu…" style="min-height:7rem"></textarea>
         </div>
         <div class="champ pleine">
-          <label class="champ-label" for="resume">Résumé</label>
-          <textarea id="resume" data-type="lecture" data-field="resume" placeholder="Résume ce que tu as lu…" style="min-height:10rem"></textarea>
+          <label class="champ-label" for="resume">Sujets de prière</label>
+          <textarea id="resume" data-type="lecture" data-field="resume" placeholder="Les sujets que le Seigneur m’inspire après la lecture…" style="min-height:10rem"></textarea>
         </div>
+      </div>
+      <div class="rangee" style="margin-top:.8rem">
+        <button type="button" class="bouton" id="lec-valider">Enregistrer</button>
       </div>
     </div>
 
@@ -602,6 +608,13 @@
       <button type="button" class="titre-boite titre-bouton" id="plan-hist-titre" aria-expanded="false" aria-controls="plan-hist-contenu">Historique des lectures par chapitre</button>
       <div class="contenu-boite" id="plan-hist-contenu">
       <div class="liste" id="plan-liste"></div>
+      </div>
+    </div>
+
+    <div class="boite" style="margin-top:1rem">
+      <button type="button" class="titre-boite titre-bouton" id="lec-pass-titre" aria-expanded="false" aria-controls="lec-pass-contenu">Passages et sujets de prière</button>
+      <div class="contenu-boite" id="lec-pass-contenu">
+      <div class="liste" id="lec-pass-liste"></div>
       </div>
     </div>
   </section>
@@ -843,7 +856,7 @@
     var MEDS = ['verset', 'observation', 'commentaire', 'rhema', 'action', 'priere'];
     var LECS = ['livre', 'resume'];
     var MED_FIELDS = [['observation', 'Observation'], ['commentaire', 'Commentaire'], ['rhema', 'Rhema'], ['action', 'Action'], ['priere', 'Ma prière']];
-    var LEC_FIELDS = [['livre', 'Livre'], ['resume', 'Résumé']];
+    var LEC_FIELDS = [['livre', 'Passage biblique'], ['resume', 'Sujets de prière']];
     var VUES = ['kpi', 'meditation', 'lecture', 'historique', 'marques', 'enseignement', 'prieres', 'journal', 'bilan', 'reglages'];
     var ENS_FIELDS = [['theme', 'Thème'], ['predicateur', 'Prédicateur'], ['resume', 'Résumé']];
     var ENS_EXTRA = [['ecoute', 'Date d’écoute'], ['eglise', 'Église ou source'], ['reference', 'Référence biblique'], ['tags', 'Tags'], ['points', 'Points à retenir'], ['appris', 'Ce que j’ai appris'], ['pratique', 'Ce que je souhaite mettre en pratique']];
@@ -919,7 +932,8 @@
       return p ? t + ' · ' + p : t;
     }
     function medOk(k) { return validMeds(k).length > 0; }
-    function lecOk(k) { return lecCount(k) > 0 || planDuJour(k) > 0; }
+    function lecArch(k) { var e = journal[k]; return (e && Array.isArray(e.lectures)) ? e.lectures.filter(function (x) { return txt(x.livre).trim() !== '' || txt(x.resume).trim() !== ''; }) : []; }
+    function lecOk(k) { return lecCount(k) > 0 || lecArch(k).length > 0 || planDuJour(k) > 0; }
     function fullOk(k) {
       if (!regles.med && !regles.lec) return false;
       return (!regles.med || medOk(k)) && (!regles.lec || lecOk(k));
@@ -935,7 +949,7 @@
       }).sort();
     }
     function lecTitre(k) {
-      return lecRaw(k, 'livre').trim() || 'Lecture';
+      return firstLine(lecRaw(k, 'livre')) || 'Lecture';
     }
     function etiquetteJour(k) {
       return longDate(k) + (k === todayKey() ? ' · aujourd’hui' : ' · verrouillé');
@@ -1121,7 +1135,7 @@
           retour.type = 'button';
           retour.addEventListener('click', function () { ouvert[cle] = null; redessiner(); });
           bloc.appendChild(retour);
-          bloc.appendChild(make('p', it.classe || 'contenu-verset', it.entete));
+          if (it.entete !== null) bloc.appendChild(make('p', it.classe || 'contenu-verset', it.entete));
           bloc.appendChild(make('span', 'date', it.date));
           it.corps(bloc);
         } else {
@@ -1918,6 +1932,7 @@
       [
         ['lecture', 'plan', 'plan-bouton', 'plan-contenu'],
         ['lecture', 'hist', 'plan-hist-titre', 'plan-hist-contenu'],
+        ['lecture', 'passages', 'lec-pass-titre', 'lec-pass-contenu'],
         ['prieres', 'prieres', 'pr-titre-liste', 'pr-contenu'],
         ['journal', 'journal', 'jv-titre-bouton', 'jv-contenu']
       ].forEach(function (r) {
@@ -2085,6 +2100,16 @@
             bloc.appendChild(p);
           }
         });
+        lecArch(k).forEach(function (x) {
+          ['livre', 'resume'].forEach(function (f, j) {
+            var v = txt(x[f]).trim();
+            if (v === '') return;
+            var p = make('p', 'paragraphe', null);
+            p.appendChild(make('strong', null, j === 0 ? 'Passage' : 'Sujets de prière'));
+            p.appendChild(document.createTextNode(v));
+            bloc.appendChild(p);
+          });
+        });
       };
     }
     function corpsEns(k) {
@@ -2120,7 +2145,7 @@
           titre: lecTitre(k),
           entete: lecTitre(k),
           date: etiquetteJour(k),
-          recherche: lecRaw(k, 'livre') + ' ' + lecRaw(k, 'resume'),
+          recherche: lecRaw(k, 'livre') + ' ' + lecRaw(k, 'resume') + ' ' + lecArch(k).map(function (x) { return txt(x.livre) + ' ' + txt(x.resume); }).join(' '),
           corps: corpsLec(k)
         };
       }).filter(function (it) { return contient(it.recherche, histQuery); });
@@ -2963,7 +2988,56 @@
       s.appendChild(make('span', 'date', null));
       s.firstChild.textContent = longDate(currentDay);
     }
+    var lecEdition = null;
+    function renderLecPassages() {
+      var box = $('lec-pass-liste');
+      if (!box) return;
+      box.textContent = '';
+      var items = [];
+      Object.keys(journal).sort().reverse().forEach(function (k) {
+        lecArch(k).forEach(function (x) {
+          items.push({
+            id: x.id,
+            titre: firstLine(x.livre) || 'Passage',
+            entete: lecEdition === x.id ? null : (txt(x.livre).trim() || null),
+            classe: 'lec-texte',
+            date: longDate(k),
+            corps: function (bloc) {
+              var cible = (journal[k] && Array.isArray(journal[k].lectures)) ? journal[k].lectures.filter(function (y) { return y.id === x.id; })[0] : null;
+              if (!cible) return;
+              var rg = make('div', 'rangee');
+              if (lecEdition === x.id) {
+                var tl = make('textarea', null, null);
+                tl.value = txt(cible.livre); tl.setAttribute('aria-label', 'Passage biblique'); tl.placeholder = 'Passage biblique';
+                var tr = make('textarea', null, null);
+                tr.value = txt(cible.resume); tr.setAttribute('aria-label', 'Sujets de prière'); tr.placeholder = 'Sujets de prière';
+                var sv = make('button', 'bouton-texte', 'Enregistrer'); sv.type = 'button';
+                sv.addEventListener('click', function () {
+                  cible.livre = tl.value.trim();
+                  cible.resume = tr.value.trim();
+                  lecEdition = null;
+                  save(); refreshAll();
+                });
+                bloc.appendChild(tl);
+                bloc.appendChild(tr);
+                rg.appendChild(sv);
+              } else {
+                if (txt(cible.resume).trim() !== '') bloc.appendChild(make('p', 'lec-texte', txt(cible.resume).trim()));
+                var md = make('button', 'bouton-texte', 'Modifié'); md.type = 'button';
+                md.addEventListener('click', function () { lecEdition = x.id; refreshAll(); });
+                rg.appendChild(md);
+              }
+              bloc.appendChild(rg);
+            }
+          });
+        });
+      });
+      $('lec-pass-titre').textContent = 'Passages et sujets de prière (' + items.length + ')';
+      listeIsolee(box, 'lecPassages', items, renderLecPassages);
+      renderRepliables();
+    }
     function refreshAll() {
+      renderLecPassages();
       renderStatut();
       renderMedList();
       renderMqListe();
@@ -3219,6 +3293,12 @@
               }
             });
           }
+          if (Array.isArray(src.lectures)) {
+            if (!Array.isArray(dst.lectures)) dst.lectures = [];
+            src.lectures.forEach(function (x) {
+              if (x && !dst.lectures.some(function (y) { return y.id === x.id; })) { dst.lectures.push(x); ajouts++; }
+            });
+          }
           if (src.lecture && typeof src.lecture === 'object') {
             LECS.forEach(function (f) {
               if (txt(dst.lecture[f]).trim() === '' && txt(src.lecture[f]).trim() !== '') {
@@ -3425,6 +3505,16 @@
     });
     $('hist-periode').addEventListener('change', function (e) { histPeriode = e.target.value; renderHistorique(); });
     $('hist-livre').addEventListener('change', function (e) { histLivre = e.target.value; renderHistorique(); });
+    $('lec-valider').addEventListener('click', function () {
+      var e = entry(currentDay);
+      var l = txt(e.lecture.livre).trim(), r = txt(e.lecture.resume).trim();
+      if (l === '' && r === '') return;
+      if (!Array.isArray(e.lectures)) e.lectures = [];
+      e.lectures.push({ id: newId(), livre: l, resume: r, date: currentDay });
+      e.lecture.livre = '';
+      e.lecture.resume = '';
+      save(); refreshAll(); fillLecForm();
+    });
 
     $('pr-ajouter').addEventListener('click', function () {
       var titre = $('pr-titre').value.trim();
