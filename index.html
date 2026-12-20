@@ -53,8 +53,8 @@
     background:var(--orange);box-shadow:0 0 0 .32rem color-mix(in srgb,var(--orange) 22%,transparent);
   }
   .accroche{margin:.7rem 0 0;font-family:var(--display);font-size:1.3rem;font-weight:600;color:var(--encre);letter-spacing:-.01em}
-  .statut{margin:.5rem 0 0;color:var(--doux);font-size:.95rem}
-  .statut .date{color:var(--encre);font-weight:700}
+  .statut{margin:.5rem 0 0;color:var(--doux);font-size:.95rem;text-align:center}
+  .statut .date{color:var(--encre);font-weight:700;font-style:italic}
 
   /* Rubriques : pastilles pleines, la rubrique active s'allume en orange */
   nav.onglets{
@@ -111,7 +111,6 @@
   }
   .bouton:hover{filter:brightness(1.05)}
   .bouton:active{transform:translateY(3px);box-shadow:0 1px 0 #B63C10}
-  body[data-vue="gestion"] #statut{display:none}
   /* La section Gestion ne doit jamais dépasser la largeur de l'écran */
   #vue-gestion{min-width:0;width:calc(100% + 40px);max-width:none;margin:0 -20px;overflow:hidden;box-sizing:border-box}
   #gestion-cadre{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
@@ -3013,7 +3012,7 @@
       var s = $('statut');
       s.textContent = '';
       s.appendChild(make('span', 'date', null));
-      s.firstChild.textContent = longDate(currentDay);
+      s.firstChild.textContent = '« ' + longDate(currentDay) + ' »';
     }
     var lecEdition = null;
     function renderLecPassages() {
