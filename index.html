@@ -273,6 +273,10 @@
   .verset{margin:0 0 8px;line-height:1.6}
   .verset .num{font-weight:700;color:var(--indigo);margin-right:6px;font-size:.8em}
   .bible-nav{display:flex;justify-content:space-between;gap:10px;margin:14px 0}
+  .bible-aide{font-size:.85rem;color:var(--doux);margin:0 0 10px}
+  .bible-texte .verset{cursor:pointer;border-radius:6px;padding:2px 4px;margin-left:-4px;margin-right:-4px}
+  .bible-texte .verset.surligne{background:#DDFF00;color:#1D1B3A;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .bible-texte .verset.surligne .num{color:#1D1B3A}
 </style>
 </head>
 <body>
@@ -312,6 +316,7 @@
       <label>Chapitre<select id="bible-chap"></select></label>
     </div>
     <p class="bible-msg" id="bible-msg" aria-live="polite"></p>
+    <p class="bible-aide">Touchez un verset pour le surligner en jaune. Touchez-le à nouveau pour l’enlever.</p>
     <div class="bible-texte" id="bible-texte"></div>
     <div class="bible-nav">
       <button type="button" class="bouton" id="bible-prec">‹ Précédent</button>
@@ -3173,9 +3178,13 @@
         selChap.value = String(bibleEtat.ch);
         var texte = $('bible-texte');
         texte.textContent = '';
+        var surl = bibleSurlignes();
         var versets = d.livres[bibleEtat.li].chapitres[bibleEtat.ch - 1];
         versets.forEach(function (vs) {
           var p = make('p', 'verset');
+          var cle = bibleEtat.v + '|' + bibleEtat.li + '|' + bibleEtat.ch + '|' + vs[0];
+          p.dataset.cle = cle;
+          if (surl[cle]) p.classList.add('surligne');
           p.appendChild(make('span', 'num', String(vs[0])));
           p.appendChild(document.createTextNode(vs[1]));
           texte.appendChild(p);
@@ -3215,6 +3224,31 @@
       $('vue-bible').hidden = true;
       montrer(biblePrecVue || 'kpi');
     }
+    // Surlignage en jaune néon : enregistré dans cet appareil, séparé du texte biblique (lecture seule)
+    var BIBLE_SURL_KEY = 'transformation-bible-surligne';
+    function bibleSurlignes() {
+      try { return JSON.parse(localStorage.getItem(BIBLE_SURL_KEY) || 'null') || {}; } catch (e) { return {}; }
+    }
+    function bibleSauverSurlignes(o) {
+      try { localStorage.setItem(BIBLE_SURL_KEY, JSON.stringify(o)); } catch (e) {}
+    }
+    function fusionnerBibleSurlignes(src) {
+      if (!src || typeof src !== 'object') return 0;
+      var dst = bibleSurlignes(), ajouts = 0;
+      Object.keys(src).forEach(function (k) { if (src[k] && !dst[k]) { dst[k] = true; ajouts++; } });
+      bibleSauverSurlignes(dst);
+      return ajouts;
+    }
+    $('bible-texte').addEventListener('click', function (e) {
+      var p = e.target.closest ? e.target.closest('p.verset') : null;
+      if (!p || !this.contains(p)) return;
+      var sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString()) return;
+      var s = bibleSurlignes(), k = p.dataset.cle;
+      if (s[k]) { delete s[k]; p.classList.remove('surligne'); }
+      else { s[k] = true; p.classList.add('surligne'); }
+      bibleSauverSurlignes(s);
+    });
     $('bible-fermer').addEventListener('click', fermerBible);
     $('bible-version').addEventListener('change', function () { bibleEtat.v = this.value; bibleRendre(); });
     $('bible-livre').addEventListener('change', function () { bibleEtat.li = +this.value; bibleEtat.ch = 1; bibleRendre(); });
@@ -3429,7 +3463,8 @@
         regles: regles,
         spirituel: spi,
         bilans: bilans,
-        budget: budgetLocal()
+        budget: budgetLocal(),
+        bibleSurligne: bibleSurlignes()
       }, null, 2);
     }
     // Budget (onglet Gestion) : même sauvegarde que le reste de l'application
@@ -3558,6 +3593,7 @@
         saveBilans();
       }
       ajouts += fusionnerBudget(data.budget);
+      ajouts += fusionnerBibleSurlignes(data.bibleSurligne);
       // Les objectifs et règles ne sont repris que si cet appareil n'en a pas encore
       if (data.objectifs && typeof data.objectifs === 'object' && !localStorage.getItem(OBJ_KEY)) {
         objectifs = { meds: +data.objectifs.meds || 0, chap: +data.objectifs.chap || 0, ens: +data.objectifs.ens || 0, semMeds: +data.objectifs.semMeds || 0, semChap: +data.objectifs.semChap || 0 };
