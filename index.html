@@ -276,6 +276,12 @@
   .bible-texte .verset{cursor:pointer;border-radius:6px;padding:2px 4px;margin-left:-4px;margin-right:-4px}
   .bible-texte .verset.surligne{background:#DDFF00;color:#1D1B3A;box-decoration-break:clone;-webkit-box-decoration-break:clone}
   .bible-texte .verset.surligne .num{color:#1D1B3A}
+  .bible-recherche{display:flex;gap:8px;margin:0 0 10px}
+  .bible-recherche input{flex:1;min-width:0;font:inherit;padding:8px 12px;border-radius:12px;border:2px solid var(--trait);background:var(--carte);color:var(--encre)}
+  .bible-res{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--trait);padding:10px 4px;font:inherit;color:var(--encre);cursor:pointer}
+  .bible-res b{color:var(--indigo)}
+  .bible-texte mark{background:#DDFF00;color:#1D1B3A;border-radius:3px;padding:0 2px}
+  .bible-res-entete{font-weight:700;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -314,6 +320,10 @@
       <label>Livre<select id="bible-livre"></select></label>
       <label>Chapitre<select id="bible-chap"></select></label>
     </div>
+    <form class="bible-recherche" id="bible-recherche" role="search">
+      <input type="search" id="bible-q" placeholder="Rechercher un mot ou une expression" aria-label="Rechercher dans la Bible">
+      <button type="submit" class="bouton">Rechercher</button>
+    </form>
     <p class="bible-msg" id="bible-msg" aria-live="polite"></p>
     <div class="bible-texte" id="bible-texte"></div>
     <div class="bible-nav">
@@ -3247,6 +3257,86 @@
       else { s[k] = true; p.classList.add('surligne'); }
       bibleSauverSurlignes(s);
     });
+    // Recherche dans la traduction choisie : insensible aux accents et à la casse
+    function bibleSansAccents(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    function bibleAjouterAvecSurbrillance(parent, t, qn) {
+      var nn = '', carte = [];
+      for (var i = 0; i < t.length; i++) {
+        var n = bibleSansAccents(t.charAt(i));
+        for (var j = 0; j < n.length; j++) { nn += n.charAt(j); carte.push(i); }
+      }
+      var trouves = [], pos = 0, idx;
+      while ((idx = nn.indexOf(qn, pos)) >= 0) {
+        trouves.push([carte[idx], carte[idx + qn.length - 1] + 1]);
+        pos = idx + qn.length;
+      }
+      var cur = 0;
+      trouves.forEach(function (m) {
+        if (m[0] > cur) parent.appendChild(document.createTextNode(t.slice(cur, m[0])));
+        var mk = document.createElement('mark');
+        mk.textContent = t.slice(m[0], m[1]);
+        parent.appendChild(mk);
+        cur = m[1];
+      });
+      if (cur < t.length) parent.appendChild(document.createTextNode(t.slice(cur)));
+    }
+    function bibleRechercher() {
+      var q = $('bible-q').value.trim();
+      if (!q) return;
+      var qn = bibleSansAccents(q);
+      var msg = $('bible-msg');
+      msg.textContent = 'Recherche…';
+      bibleCharger(bibleEtat.v).then(function (d) {
+        var LIMITE = 300, trouves = [], total = 0;
+        d.livres.forEach(function (livre, li) {
+          livre.chapitres.forEach(function (chap, ci) {
+            chap.forEach(function (vs) {
+              if (bibleSansAccents(vs[1]).indexOf(qn) < 0) return;
+              total++;
+              if (trouves.length < LIMITE) trouves.push({ li: li, ch: ci + 1, num: vs[0], texte: vs[1], nom: livre.nom });
+            });
+          });
+        });
+        var zone = $('bible-texte');
+        zone.textContent = '';
+        var retour = document.createElement('button');
+        retour.type = 'button';
+        retour.className = 'bouton';
+        retour.textContent = '← Retour au chapitre';
+        retour.addEventListener('click', bibleRendre);
+        zone.appendChild(retour);
+        var entete = document.createElement('p');
+        entete.className = 'bible-res-entete';
+        entete.textContent = total
+          ? total + ' résultat' + (total > 1 ? 's' : '') + ' pour « ' + q + ' »'
+          : 'Aucun résultat pour « ' + q + ' »';
+        zone.appendChild(entete);
+        trouves.forEach(function (r) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'bible-res';
+          var titre = document.createElement('b');
+          titre.textContent = r.nom + ' ' + r.ch + ':' + r.num;
+          b.appendChild(titre);
+          b.appendChild(document.createElement('br'));
+          bibleAjouterAvecSurbrillance(b, r.texte, qn);
+          b.addEventListener('click', function () {
+            bibleEtat.li = r.li;
+            bibleEtat.ch = r.ch;
+            bibleRendre();
+          });
+          zone.appendChild(b);
+        });
+        msg.textContent = total > trouves.length
+          ? 'Affichage des ' + LIMITE + ' premiers résultats sur ' + total + '. Précisez votre recherche.'
+          : '';
+        $('bible-prec').disabled = true;
+        $('bible-suiv').disabled = true;
+      }).catch(function () {
+        msg.textContent = 'Impossible de lancer la recherche.';
+      });
+    }
+    $('bible-recherche').addEventListener('submit', function (e) { e.preventDefault(); bibleRechercher(); });
     $('bible-fermer').addEventListener('click', fermerBible);
     $('bible-version').addEventListener('change', function () { bibleEtat.v = this.value; bibleRendre(); });
     $('bible-livre').addEventListener('change', function () { bibleEtat.li = +this.value; bibleEtat.ch = 1; bibleRendre(); });
