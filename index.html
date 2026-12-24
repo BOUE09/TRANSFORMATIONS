@@ -316,7 +316,7 @@
       <h2 class="bible-titre">Bible</h2>
     </div>
     <div class="bible-choix">
-      <label>Traduction<select id="bible-version"><option value="lsg1910">Louis Segond 1910</option><option value="darby1885">Darby (1885)</option><option value="kjv1769">King James (1769)</option></select></label>
+      <label>Traduction<select id="bible-version"><option value="lsg1910">Louis Segond 1910</option><option value="darby1885">Darby (1885)</option><option value="kjv1769">King James (1769)</option><option value="henoch1913">Hénoch (Charles 1913)</option></select></label>
       <label>Livre<select id="bible-livre"></select></label>
       <label>Chapitre<select id="bible-chap"></select></label>
     </div>
@@ -3142,7 +3142,7 @@
     var onglets = document.querySelectorAll('nav.onglets > .onglet');
     var sousBoutons = document.querySelectorAll('nav.sous > .onglet');
     // ----- Bible : Louis Segond 1910 et Darby (1885), domaine public. Texte dans un fichier séparé, lu seulement. -----
-    var BIBLE_EMPREINTES = { lsg1910: 'b5cddbf58f29d2f17cf9cc8ac67febb8ad7cf3c1d857429451daf178d354d496', darby1885: 'de74c8483cb7499d9bd4a557a3499985708515e68007eec45988be498ae8888e', kjv1769: '0b71a0908e9c2719d1bbd8884c7410e9348c3e40774fcdc03913d55bfc50cfb7' };
+    var BIBLE_EMPREINTES = { lsg1910: 'b5cddbf58f29d2f17cf9cc8ac67febb8ad7cf3c1d857429451daf178d354d496', darby1885: 'de74c8483cb7499d9bd4a557a3499985708515e68007eec45988be498ae8888e', kjv1769: '0b71a0908e9c2719d1bbd8884c7410e9348c3e40774fcdc03913d55bfc50cfb7', henoch1913: '3981f5e02a341247acfae2b78137ec6d6fbdc5e785240e3d2e84fcedd0d95f4d' };
     var BIBLE_CACHE = {};
     var bibleEtat = { v: 'lsg1910', li: 0, ch: 1 };
     var biblePrecVue = null;
@@ -3174,8 +3174,10 @@
       bibleCharger(bibleEtat.v).then(function (d) {
         msg.textContent = '';
         var selLivre = $('bible-livre'), selChap = $('bible-chap');
-        if (!selLivre.options.length) {
+        if (selLivre.dataset.version !== bibleEtat.v) {
+          selLivre.textContent = '';
           d.livres.forEach(function (l, i) { selLivre.appendChild(new Option(l.nom, String(i))); });
+          selLivre.dataset.version = bibleEtat.v;
         }
         if (bibleEtat.li >= d.livres.length) bibleEtat.li = 0;
         selLivre.value = String(bibleEtat.li);
@@ -3197,6 +3199,7 @@
           p.appendChild(document.createTextNode(vs[1]));
           texte.appendChild(p);
         });
+        if (!versets.length) msg.textContent = 'Ce chapitre est absent de cette traduction.';
         $('bible-prec').disabled = bibleEtat.li === 0 && bibleEtat.ch === 1;
         $('bible-suiv').disabled = bibleEtat.li === d.livres.length - 1 && bibleEtat.ch === nb;
       }).catch(function (e) {
