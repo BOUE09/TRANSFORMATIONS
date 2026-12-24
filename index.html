@@ -3250,15 +3250,23 @@
       bibleSauverSurlignes(dst);
       return ajouts;
     }
+    // Un seul toucher : sélection normale du mot. Deux touchers rapides sur un verset : surlignage.
+    var bibleDernierToucher = { p: null, t: 0 };
     $('bible-texte').addEventListener('click', function (e) {
       var p = e.target.closest ? e.target.closest('p.verset') : null;
       if (!p || !this.contains(p)) return;
-      var sel = window.getSelection();
-      if (sel && !sel.isCollapsed && sel.toString()) return;
-      var s = bibleSurlignes(), k = p.dataset.cle;
-      if (s[k]) { delete s[k]; p.classList.remove('surligne'); }
-      else { s[k] = true; p.classList.add('surligne'); }
-      bibleSauverSurlignes(s);
+      var maintenant = Date.now();
+      if (bibleDernierToucher.p === p && maintenant - bibleDernierToucher.t < 400) {
+        bibleDernierToucher = { p: null, t: 0 };
+        var s = bibleSurlignes(), k = p.dataset.cle;
+        if (s[k]) { delete s[k]; p.classList.remove('surligne'); }
+        else { s[k] = true; p.classList.add('surligne'); }
+        bibleSauverSurlignes(s);
+        var sel = window.getSelection();
+        if (sel) sel.removeAllRanges();
+      } else {
+        bibleDernierToucher = { p: p, t: maintenant };
+      }
     });
     // Recherche dans la traduction choisie : insensible aux accents et à la casse
     function bibleSansAccents(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }

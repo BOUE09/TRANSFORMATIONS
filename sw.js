@@ -1,6 +1,6 @@
 // TRANSFORMATION : service worker (hors ligne et mise à jour contrôlée)
 // Les données ne sont pas dans le cache : elles restent dans le stockage du navigateur.
-const VERSION = 'transformation-v121';
+const VERSION = 'transformation-v122';
 const COQUILLE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
