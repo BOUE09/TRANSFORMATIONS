@@ -27,6 +27,10 @@
   .app{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}
   header{display:none}
   .intro{margin:0;color:var(--doux);line-height:1.5}
+  #app:has(> .intro){min-height:calc(100vh - 28px);display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;gap:0;padding-top:calc(50vh - 110px)}
+  #app:has(> .intro) > button.primary{margin-top:calc(56px + 5vh)}
+  #app:has(> .intro) > .intro{font-family:var(--display);font-size:1.7rem;font-weight:700;line-height:1.3;color:var(--encre);margin:0}
+  #app:has(> .intro) > button.primary{font-size:1.15rem;padding:.9rem 2rem}
   .topbar{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;color:var(--doux)}
   .badge{align-self:flex-start;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:999px;color:var(--carte)}
   .badge.F{background:var(--vert)}
@@ -940,7 +944,7 @@ function showHome(){
   cur = null;
   save();
   app.innerHTML = '';
-  app.appendChild(el('p', 'intro', 'La bibliothèque contient ' + BANK_SIZE + ' questions de niveau facile, moyen et difficile. Chaque quiz tire au hasard ' + QUIZ_SIZE + ' questions, mélangées.'));
+  app.appendChild(el('p', 'intro', 'Vous allez participer au quiz biblique.'));
   const b = el('button', 'primary', '🎲 Commencer un quiz');
   b.onclick = newQuiz;
   app.appendChild(b);
