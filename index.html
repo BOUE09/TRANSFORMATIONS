@@ -310,6 +310,13 @@
     <iframe id="gestion-cadre" title="Suivi budgétaire" style="width:100%;border:0;display:block;height:640px;overflow:hidden"></iframe>
   </section>
 
+  <section id="vue-quiz" hidden aria-label="Quiz biblique">
+    <div class="bible-entete">
+      <button type="button" class="bouton" id="quiz-fermer">← Retour</button>
+      <h2 class="bible-titre">Quiz biblique</h2>
+    </div>
+    <iframe id="quiz-cadre" title="Quiz biblique" style="width:100%;height:calc(100vh - 130px);min-height:520px;border:0;border-radius:14px"></iframe>
+  </section>
   <section id="vue-bible" hidden aria-label="Bible">
     <div class="bible-entete">
       <button type="button" class="bouton" id="bible-fermer">← Retour</button>
@@ -13320,11 +13327,35 @@
       ['zone-accueil', 'zone-parole', 'zone-journal', 'vue-gestion'].forEach(function (id) { $(id).hidden = true; });
       VUES.forEach(function (v) { $('vue-' + v).hidden = true; });
       $('vue-bible').hidden = false;
+      if ($('vue-quiz')) $('vue-quiz').hidden = true;
       onglets.forEach(function (o) { o.setAttribute('aria-selected', 'false'); o.tabIndex = -1; });
       sousBoutons.forEach(function (o) { o.setAttribute('aria-selected', 'false'); o.tabIndex = -1; });
       bibleRendre();
       window.scrollTo(0, 0);
     }
+    var quizPrecVue = null, dernierClicDate = 0;
+    function ouvrirQuiz() {
+      if (document.body.dataset.vue !== 'quiz') quizPrecVue = vueActive;
+      document.body.dataset.vue = 'quiz';
+      ['zone-accueil', 'zone-parole', 'zone-journal', 'vue-gestion'].forEach(function (id) { $(id).hidden = true; });
+      VUES.forEach(function (v) { $('vue-' + v).hidden = true; });
+      $('vue-bible').hidden = true;
+      $('vue-quiz').hidden = false;
+      onglets.forEach(function (o) { o.setAttribute('aria-selected', 'false'); o.tabIndex = -1; });
+      sousBoutons.forEach(function (o) { o.setAttribute('aria-selected', 'false'); o.tabIndex = -1; });
+      if (!$('quiz-cadre').getAttribute('src')) $('quiz-cadre').setAttribute('src', 'quiz-biblique.html');
+      window.scrollTo(0, 0);
+    }
+    function fermerQuiz() {
+      $('vue-quiz').hidden = true;
+      montrer(quizPrecVue || 'kpi');
+    }
+    $('quiz-fermer').addEventListener('click', fermerQuiz);
+    $('statut').addEventListener('click', function () {
+      var t = Date.now();
+      if (t - dernierClicDate < 400) { dernierClicDate = 0; ouvrirQuiz(); }
+      else dernierClicDate = t;
+    });
     function fermerBible() {
       $('vue-bible').hidden = true;
       montrer(biblePrecVue || 'kpi');
@@ -13464,6 +13495,7 @@
       vueActive = nom;
       document.body.dataset.vue = nom;
       if ($('vue-bible')) $('vue-bible').hidden = true;
+      if ($('vue-quiz')) $('vue-quiz').hidden = true;
       VUES.forEach(function (v) { $('vue-' + v).hidden = (v !== nom); });
       $('zone-accueil').hidden = groupe !== 'accueil';
       $('zone-parole').hidden = groupe !== 'parole';

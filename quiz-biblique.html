@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz biblique : la vie des personnages</title>
+<meta name="claude:search" content="Quiz biblique interactif en français : une bibliothèque de questions sur les personnages de la Bible (Genèse, Exode, Juges, rois, prophètes, Nouveau Testament). Chaque quiz tire au hasard 30 questions mélangées faciles, moyennes et difficiles, avec explication et référence biblique. Autres noms : jeu biblique, quiz de Bible, trivia biblique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fond:#FFF3E4; --carte:#FFFFFF; --encre:#1D1B3A; --doux:#5E5A78;
+    --orange:#FF5A1F; --indigo:#2F3A8F; --vert:#119A65; --trait:#F3D9BD; --danger:#C4302A;
+    --display:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif;
+    --texte:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --fond:#15142B; --carte:#1F1E3A; --encre:#FFF3E4; --doux:#B9B4D2;
+      --indigo:#A9B3FF; --vert:#45D59E; --trait:#3A3862; --danger:#FF8C7C;
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{background:var(--fond)}
+  body{margin:0;font-family:var(--texte);font-size:1.0625rem;line-height:1.6;color:var(--encre);min-height:100vh;display:flex;justify-content:center;padding:14px}
+  .app{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}
+  header{display:none}
+  .intro{margin:0;color:var(--doux);line-height:1.5}
+  .topbar{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;color:var(--doux)}
+  .badge{align-self:flex-start;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:999px;color:var(--carte)}
+  .badge.F{background:var(--vert)}
+  .badge.M{background:#FFC23C;color:#1D1B3A}
+  .badge.D{background:var(--danger)}
+  .card{background:var(--carte);border:2px solid var(--orange);border-radius:18px;padding:1.2rem 1.3rem;display:flex;flex-direction:column;gap:.65rem;box-shadow:4px 4px 0 var(--orange)}
+  .question{font-family:var(--display);font-size:1.15rem;line-height:1.4;margin:0;font-weight:700;color:var(--encre)}
+  .choices{display:grid;gap:10px}
+  .choice{background:var(--fond);color:var(--encre);border:2px solid var(--trait);border-radius:12px;padding:12px;font:inherit;font-size:1rem;text-align:left;cursor:pointer}
+  .choice:hover:not(:disabled){border-color:var(--orange)}
+  .choice.ok{background:var(--vert);border-color:var(--vert);color:var(--carte)}
+  .choice.ko{background:var(--danger);border-color:var(--danger);color:var(--carte)}
+  .choice:disabled{cursor:default}
+  .feedback{margin:0;font-size:.97rem;line-height:1.45;min-height:1.4em;color:var(--doux)}
+  .feedback.ok{color:var(--vert)}
+  .feedback.ko{color:var(--danger)}
+  button.primary{appearance:none;border:0;background:var(--orange);color:#1D1B3A;padding:.7rem 1.4rem;border-radius:999px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #B63C10}
+  button.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #B63C10}
+  button.ghost{background:transparent;color:var(--doux);border:2px solid var(--trait);border-radius:999px;padding:.6rem 1.2rem;font:inherit;cursor:pointer}
+  .result p{margin:0;line-height:1.5}
+  .big{font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--indigo)}
+  .corr{border-top:1px solid var(--trait);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+  .corr.ok .sel{color:var(--vert)}
+  .corr.ko .sel{color:var(--danger)}
+  .corr .sel{margin:0;color:var(--encre)}
+  .corr .expl{color:var(--doux);font-size:.93rem;line-height:1.45;margin:0}
+  h2{font-family:var(--display);font-size:1.25rem;margin:0;color:var(--encre)}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>📖 Quiz biblique</h1>
+    <p class="sub">Les personnages de la Bible</p>
+  </header>
+  <div id="app"></div>
+</main>
+<script>
+const NIVEAUX = {F:"Facile", M:"Moyen", D:"Difficile"};
+const QUIZ_SIZE = 30;
+
+// Format : [niveau, question, bonne réponse, [3 mauvaises réponses], explication]
+const QUESTIONS = [
+  ["F","Qui a construit l'arche pour sauver sa famille et les animaux du déluge ?","Noé",["Abraham","Moïse","Jacob"],"Dieu lui ordonne de construire l'arche (Genèse 6 à 9)."],
+  ["F","Combien de jours et de nuits dura la pluie du déluge ?","40 jours et 40 nuits",["7 jours et 7 nuits","12 jours et 12 nuits","150 jours et 150 nuits"],"Genèse 7, verset 12."],
+  ["F","Qui est le premier homme créé selon la Genèse ?","Adam",["Noé","Abel","Abraham"],"Genèse 2, verset 7 : Dieu façonne l'homme avec la poussière du sol."],
+  ["F","Qui fut le premier homme à tuer son frère ?","Caïn",["Seth","Lamek","Ham"],"Genèse 4, verset 8 : Caïn tue Abel."],
+  ["F","Quel fils d'Abraham naquit de Sara dans sa vieillesse ?","Isaac",["Ismaël","Ésaü","Jacob"],"Genèse 21, versets 1 à 3."],
+  ["F","Quel patriarche fut vendu par ses frères et emmené en Égypte ?","Joseph",["Benjamin","Ruben","Juda"],"Genèse 37."],
+  ["F","Comment s'appelait la femme d'Abraham ?","Sara",["Rebecca","Rachel","Léa"],"Dieu change le nom de Saraï en Sara (Genèse 17, verset 15)."],
+  ["F","Quelle est la première femme créée selon la Genèse ?","Ève",["Sara","Rachel","Rebecca"],"Genèse 2, verset 22."],
+  ["F","Combien de fils Jacob eut-il ?","12",["7","10","13"],"Ces douze fils donnent leur nom aux douze tribus d'Israël (Genèse 35, versets 22 à 26)."],
+  ["F","Quel nom Dieu donna-t-il à Jacob après sa lutte avec l'ange ?","Israël",["Juda","Lévi","Benjamin"],"Genèse 32, verset 28."],
+  ["M","Quel frère vendit son droit d'aînesse pour un plat de lentilles ?","Ésaü",["Jacob","Ruben","Juda"],"Genèse 25, versets 29 à 34."],
+  ["M","Dans quelle ville Abraham est-il né, avant de partir pour Canaan ?","Ur en Chaldée",["Babylone","Harân","Sichem"],"Genèse 11, verset 31. Harân est une étape du voyage, Ur la ville d'origine."],
+  ["M","Dans quelle ville Lot choisit-il de s'installer ?","Sodome",["Jéricho","Ninive","Gomorrhe"],"Genèse 13, verset 12. Gomorrhe sera détruite avec Sodome."],
+  ["M","Quel signe Dieu place-t-il dans le ciel après le déluge comme alliance ?","L'arc-en-ciel",["Une étoile","Une colombe","Une nuée"],"Genèse 9, verset 13."],
+  ["M","Quel oiseau revint vers Noé avec une feuille d'olivier dans le bec ?","La colombe",["Le corbeau","L'aigle","Le faucon"],"Genèse 8, verset 11. Le corbeau avait été envoyé avant elle."],
+  ["M","Quel roi de Salem bénit Abraham et reçut de lui la dîme ?","Melchisédek",["Abimélek","Nimrod","Pharaon"],"Genèse 14, versets 18 à 20."],
+  ["M","Quel est le père d'Ésaü et de Jacob ?","Isaac",["Abraham","Térah","Laban"],"Genèse 25, verset 26."],
+  ["M","Combien d'années Jacob servit-il Laban pour obtenir Rachel en mariage ?","Sept ans",["Un an","Trois ans","Douze ans"],"Genèse 29, verset 18 : Jacob travaille sept ans, puis en obtient sept autres."],
+  ["M","Quel patriarche vécut le plus longtemps selon la Genèse ?","Mathusalem",["Noé","Adam","Seth"],"Genèse 5, verset 27 : 969 ans."],
+  ["M","Quelle ville fut détruite avec Sodome pour sa méchanceté ?","Gomorrhe",["Ninive","Jéricho","Sichem"],"Genèse 19, verset 24."],
+  ["D","Quel fils de Jacob reçut la promesse que le sceptre ne s'éloignerait pas de lui ?","Juda",["Ruben","Siméon","Lévi"],"Genèse 49, verset 10."],
+  ["D","Dans quelle ville Abraham acheta-t-il une caverne pour enterrer Sara ?","Hébron",["Jérusalem","Béthel","Bersabée"],"Genèse 23 : la caverne de Macpéla, près d'Hébron."],
+  ["D","Quelle servante égyptienne donna un fils à Abraham, Ismaël ?","Agar",["Bilha","Zilpa","Rebecca"],"Genèse 16, versets 1 à 4."],
+  ["D","Quel patriarche d'avant le déluge fut enlevé par Dieu sans connaître la mort ?","Hénoch",["Mathusalem","Lamek","Seth"],"Genèse 5, verset 24 : « il ne fut plus, car Dieu le prit »."],
+  ["D","Quel était le père de Lot ?","Harân",["Térah","Nahor","Abraham"],"Genèse 11, verset 27."],
+  ["D","Au bout de combien de temps Pharaon fit-il sortir Joseph de prison ?","Deux ans",["Trois ans","Cinq ans","Dix ans"],"Genèse 41, verset 1."],
+  ["D","Qui acheta Joseph aux marchands en Égypte ?","Potiphar",["Pharaon","Laban","Hanoch"],"Genèse 37, verset 36 : Potiphar est officier de Pharaon et chef des gardes."],
+  ["D","Comment s'appelle le lieu où Jacob lutta avec l'ange ?","Peniel",["Béthel","Mahanaïm","Hébron"],"Genèse 32, versets 30 et 31."],
+  ["D","Quel nouveau nom Dieu donne-t-il à Abram ?","Abraham",["Israël","Isaac","Ismaël"],"Genèse 17, verset 5 : « père d'une multitude »."],
+  ["D","Quel âge avait Abraham à sa mort ?","175 ans",["120 ans","150 ans","200 ans"],"Genèse 25, verset 7."],
+  ["F","Dans quoi Moïse fut-il placé sur le Nil quand il était bébé ?","Un panier de jonc",["Une barque de bois","Un coffre de cèdre","Une jarre d'argile"],"Exode 2, verset 3."],
+  ["F","Qui était le roi d'Égypte qui refusa de laisser partir les Hébreux ?","Pharaon",["Nabuchodonosor","Assuérus","Cyrus"],"Exode 5 : le récit parle de « Pharaon », un titre royal, sans donner de nom."],
+  ["F","Quelle fut la première des plaies d'Égypte ?","L'eau changée en sang",["Les grenouilles","Les sauterelles","Les ténèbres"],"Exode 7, versets 20 et 21."],
+  ["F","Combien de plaies Dieu envoya-t-il sur l'Égypte ?","Dix",["Sept","Douze","Quarante"],"Exode 7 à 12."],
+  ["F","Quelle fête commémore la nuit où Dieu épargna les maisons marquées de sang ?","La Pâque",["La Pentecôte","Yom Kippour","Souccot"],"Exode 12."],
+  ["F","Quelle mer les Hébreux traversèrent-ils à pied sec ?","La mer Rouge (mer des Joncs)",["La mer Morte","La mer de Galilée","La Méditerranée"],"Exode 14. Le texte hébreu parle de « mer des Joncs »."],
+  ["F","Sur quelle montagne Moïse reçut-il les Dix Commandements ?","Le Sinaï",["Le Carmel","L'Hermon","Le Garizim"],"Exode 19 et 20."],
+  ["F","Quel est le frère aîné de Moïse ?","Aaron",["Josué","Hur","Caleb"],"Exode 7, verset 7 : Aaron est plus âgé que Moïse."],
+  ["F","Quelle sœur de Moïse veilla sur lui au bord du Nil ?","Miriam",["Séphora","Déborah","Marie"],"Exode 2, versets 4 à 8."],
+  ["F","Qui fut l'épouse de Moïse, fille de Jéthro ?","Séphora",["Rachel","Ruth","Tamar"],"Exode 2, verset 21."],
+  ["M","Quelle nourriture Dieu fit tomber du ciel pour nourrir Israël dans le désert ?","La manne",["Des figues sèches","Du pain levé","Du miel sauvage"],"Exode 16, verset 15."],
+  ["M","Quel nom porte la tente sacrée où Dieu demeure au milieu d'Israël ?","Le tabernacle",["Le temple","L'autel des holocaustes","La tour de Siloé"],"Exode 25 à 40."],
+  ["M","Quel était le beau-père de Moïse, prêtre de Madian ?","Jéthro",["Laban","Potiphar","Balaam"],"Exode 3, verset 1."],
+  ["M","Quel roi de Moab fit appel au devin Balaam contre Israël ?","Balak",["Agag","Og","Sihon"],"Nombres 22, verset 2."],
+  ["M","Quel animal parla à Balaam ?","Une ânesse",["Un serpent","Un corbeau","Un lion"],"Nombres 22, verset 28."],
+  ["M","Qui succéda à Moïse à la tête d'Israël ?","Josué",["Caleb","Othniel","Éléazar"],"Deutéronome 34, verset 9."],
+  ["M","Combien d'espions Moïse envoya-t-il explorer Canaan ?","Douze",["Sept","Dix","Soixante-dix"],"Nombres 13, versets 1 et 2."],
+  ["M","Quels deux espions rapportèrent un avis favorable à l'entrée en Canaan ?","Josué et Caleb",["Aaron et Hur","Moïse et Aaron","Éléazar et Phinées"],"Nombres 14, versets 6 à 9."],
+  ["M","De quelle montagne Moïse vit-il la Terre promise sans y entrer ?","Le Nébo (Pisga)",["Le Sinaï","Le Carmel","Le Thabor"],"Deutéronome 34, verset 1."],
+  ["M","Combien d'années Israël passa-t-il dans le désert ?","40 ans",["7 ans","12 ans","70 ans"],"Nombres 14, verset 33."],
+  ["D","Quel roi amorrite refusa le passage à Israël et fut vaincu ?","Sihon",["Og","Balak","Agag"],"Nombres 21, versets 21 à 24."],
+  ["D","Quel roi de Basan fut vaincu par Israël à Édréi ?","Og",["Balak","Agag","Hiram"],"Nombres 21, versets 33 à 35."],
+  ["D","Combien de jours Moïse passa-t-il sur le Sinaï lors de la réception de la Loi ?","40 jours",["7 jours","3 jours","12 jours"],"Exode 24, verset 18."],
+  ["D","Pendant l'absence de Moïse, que fabriqua le peuple avec son or ?","Un veau d'or",["Un bélier d'or","Un serpent d'or","Un trône d'or"],"Exode 32, versets 1 à 4."],
+  ["D","Quel objet Moïse fit-il pour guérir ceux qui avaient été mordus par des serpents ?","Un serpent d'airain",["Un serpent d'or","Un bâton de bois","Une pierre sacrée"],"Nombres 21, versets 8 et 9."],
+  ["D","Quel objet sacré contenait les tables de la Loi ?","L'arche d'alliance",["L'autel des holocaustes","Le chandelier","La table des pains"],"Exode 25, versets 10 à 16."],
+  ["D","Quel fils d'Aaron lui succéda comme grand prêtre ?","Éléazar",["Hour","Caleb","Josué"],"Nombres 20, verset 28."],
+  ["D","Comment s'appelle le lieu où le peuple mit Dieu à l'épreuve à Rephidim ?","Massa",["Béthel","Hébron","Pisga"],"Exode 17, verset 7 : Massa signifie « épreuve »."],
+  ["D","Combien de jours dura le deuil de Moïse après sa mort ?","Trente jours",["Sept jours","Quarante jours","Un an"],"Deutéronome 34, verset 8."],
+  ["D","Pourquoi Moïse n'entra-t-il pas dans la Terre promise ?","Il frappa le rocher au lieu de lui parler",["Il refusa la mission de Dieu","Il fut frappé de lèpre","Il resta en Égypte"],"Nombres 20, versets 7 à 12."],
+  ["F","Quel juge d'Israël tua un lion à mains nues ?","Samson",["Gédéon","Othniel","Ehud"],"Juges 14, verset 6."],
+  ["F","Quelle femme pria pour avoir un fils qu'elle consacra à Dieu ?","Anne",["Débora","Ruth","Noémi"],"1 Samuel 1 : Anne est la mère de Samuel."],
+  ["F","Qui fut appelé par Dieu pendant la nuit dans le temple ?","Samuel",["Élie","Nathan","Aaron"],"1 Samuel 3."],
+  ["F","Quel grand prêtre éleva Samuel ?","Éli",["Caïphe","Aaron","Sadoc"],"1 Samuel 2 et 3."],
+  ["F","Quel ami très proche de David était le fils de Saül ?","Jonathan",["Abner","Joab","Ithaï"],"1 Samuel 18, verset 1."],
+  ["F","De quelle tribu était Saül ?","Benjamin",["Juda","Ruben","Dan"],"1 Samuel 9, verset 1."],
+  ["F","Quelle ville David fit-il sa capitale après l'avoir conquise ?","Jérusalem",["Bethléem","Samarie","Silo"],"2 Samuel 5, versets 6 à 9. Hébron avait été sa première capitale."],
+  ["F","Dans quelle ville David est-il né ?","Bethléem",["Jérusalem","Nazareth","Hébron"],"1 Samuel 16, verset 1."],
+  ["F","Quel était le métier de David avant de devenir roi ?","Berger",["Pêcheur","Charpentier","Scribe"],"1 Samuel 16, verset 11 : il garde les brebis de son père."],
+  ["F","Avec quelle arme David vainquit-il Goliath ?","Une fronde",["Un arc","Une lance","Une épée"],"1 Samuel 17, verset 50."],
+  ["M","Quelle divinité philistine avait un temple que Samson fit s'écrouler ?","Dagon",["Baal","Astarté","Moloch"],"Juges 16, versets 29 et 30."],
+  ["M","Quelle femme trahit Samson en lui coupant les cheveux ?","Dalila",["Séphora","Rahab","Déborah"],"Juges 16, versets 18 et 19."],
+  ["M","Quel juge demanda un signe à Dieu avec une toison de laine ?","Gédéon",["Othniel","Ehud","Barak"],"Juges 6, versets 36 à 40."],
+  ["M","Quel roi d'Israël consulta une voyante à Endor ?","Saül",["Achab","Roboam","David"],"1 Samuel 28."],
+  ["M","Quel était le mari de Bethsabée avant qu'elle ne devienne l'épouse de David ?","Urie le Hittite",["Nathan","Joab","Abner"],"2 Samuel 11, versets 3 et 4."],
+  ["M","Quel prophète reprocha à David son péché avec Bethsabée ?","Nathan",["Gad","Samuel","Élie"],"2 Samuel 12, versets 1 à 7."],
+  ["M","Quel fils de David se révolta contre lui et mourut pris dans un arbre ?","Absalom",["Amnon","Adonija","Salomon"],"2 Samuel 18, verset 9."],
+  ["M","Qui succéda à Salomon sur le trône de Juda ?","Roboam",["Abija","Joas","Ézéchias"],"1 Rois 11, verset 43."],
+  ["M","Quelle femme, épouse d'Achab, est célèbre pour son idolâtrie ?","Jézabel",["Athalie","Bethsabée","Abigaïl"],"1 Rois 16, verset 31."],
+  ["M","En combien d'années Salomon bâtit-il le Temple ?","Sept ans",["Trois ans","Douze ans","Vingt ans"],"1 Rois 6, verset 38."],
+  ["D","Quelle reine rendit visite à Salomon pour éprouver sa sagesse ?","La reine de Saba",["La reine de Tyr","La reine de Moab","La reine de Damas"],"1 Rois 10, versets 1 à 3."],
+  ["D","Quel fut le premier juge d'Israël après Josué ?","Othniel",["Ehud","Shamgar","Tola"],"Juges 3, versets 9 à 11."],
+  ["D","Quelle prophétesse encouragea Barak à affronter Sisera ?","Débora",["Hulda","Anne","Abigaïl"],"Juges 4, versets 6 et 7."],
+  ["D","Quel chef cananéen fut vaincu par Barak ?","Sisera",["Holopherne","Goliath","Og"],"Juges 4, versets 2 et 3."],
+  ["D","Quel juge était gaucher et tua le roi moabite Églon ?","Ehud",["Othniel","Shamgar","Samson"],"Juges 3, versets 15 à 22."],
+  ["D","Quel fils de Saül régna d'abord sur Israël après la mort de son père ?","Ish-Bosheth",["Jonathan","Malki-Shoua","Abner"],"2 Samuel 2, versets 8 à 10. Abner est son commandant."],
+  ["D","Dans quelle vallée David affronta-t-il Goliath ?","La vallée du Térébinthe (Élah)",["La vallée de Hinnom","La vallée de Josaphat","La vallée du Jourdain"],"1 Samuel 17, verset 2."],
+  ["D","Combien de pierres lisses David prit-il dans son sac de berger ?","Cinq",["Trois","Sept","Douze"],"1 Samuel 17, verset 40."],
+  ["D","Quel homme rompit l'unité du royaume après Salomon et devint roi du Nord ?","Jéroboam",["Achab","Baasha","Omri"],"1 Rois 12, verset 20."],
+  ["D","Quel roi voulait bâtir un temple pour Dieu mais ne le put pas ?","David",["Saül","Roboam","Salomon"],"2 Samuel 7, verset 5 : Dieu confie cette tâche à Salomon."],
+  ["F","Quel prophète fut jeté dans la fosse aux lions ?","Daniel",["Jonas","Élie","Jérémie"],"Daniel 6."],
+  ["F","Quel prophète fut jeté dans une citerne vide ?","Jérémie",["Ézéchiel","Osée","Isaïe"],"Jérémie 38, verset 6."],
+  ["F","Quel prophète fut avalé par un grand poisson ?","Jonas",["Élie","Daniel","Michée"],"Jonas 1, verset 17."],
+  ["F","Quel prophète fut emporté au ciel dans un char de feu ?","Élie",["Élisée","Ézéchiel","Jérémie"],"2 Rois 2, verset 11."],
+  ["F","Qui reçut le manteau d'Élie ?","Élisée",["Jonas","Nathan","Amos"],"2 Rois 2, versets 13 et 14."],
+  ["F","Dans quelle ville Jonas fut-il envoyé annoncer un jugement ?","Ninive",["Babylone","Damas","Tyr"],"Jonas 1, verset 2."],
+  ["F","Combien de temps Jonas passa-t-il dans le ventre du poisson ?","Trois jours et trois nuits",["Sept jours et sept nuits","Un jour","Quarante jours"],"Jonas 2, verset 1. Matthieu 12, verset 40 reprend cette image."],
+  ["F","Quel prophète vit une vision d'ossements desséchés qui reprenaient vie ?","Ézéchiel",["Isaïe","Daniel","Jérémie"],"Ézéchiel 37."],
+  ["F","Dans quelle ville Daniel fut-il déporté ?","Babylone",["Ninive","Samarie","Damas"],"Daniel 1, versets 1 à 6."],
+  ["F","Quel prophète annonça la naissance d'un enfant appelé Emmanuel ?","Isaïe",["Michée","Joël","Amos"],"Isaïe 7, verset 14."],
+  ["M","Combien de temps Élie marcha-t-il vers l'Horeb, la montagne de Dieu, après avoir mangé la nourriture de l'ange ?","Quarante jours et quarante nuits",["Sept jours","Douze jours","Trois jours"],"1 Rois 19, versets 7 et 8."],
+  ["M","Quel roi de Babylone fit dresser une grande statue d'or dans la plaine de Doura ?","Nabuchodonosor",["Cyrus","Assourbanipal","Darius"],"Daniel 3, verset 1."],
+  ["M","Combien de compagnons de Daniel furent jetés dans la fournaise ardente ?","Trois",["Deux","Quatre","Sept"],"Daniel 3, versets 19 à 23 : Chadrak, Méschak et Abed-Nego."],
+  ["M","Quel nom babylonien reçut Daniel à la cour du roi ?","Beltchatsar",["Chadrak","Abed-Nego","Méschak"],"Daniel 1, verset 7."],
+  ["M","Quel roi de Babylone vit une main écrire sur le mur de son palais ?","Balthasar",["Nabuchodonosor","Cyrus","Darius"],"Daniel 5, versets 1 à 5."],
+  ["M","Qui interpréta l'écriture mystérieuse sur le mur ?","Daniel",["Nathan","Élie","Esdras"],"Daniel 5, versets 25 à 28."],
+  ["M","Quel roi perse permit aux Juifs de rentrer à Jérusalem et de rebâtir le temple ?","Cyrus",["Darius","Artaxerxès","Assuérus"],"Esdras 1, versets 1 à 4."],
+  ["M","Quel prêtre et scribe rétablit la lecture de la Loi après l'exil ?","Esdras",["Néhémie","Zorobabel","Aggée"],"Néhémie 8."],
+  ["M","Qui dirigea la reconstruction des murailles de Jérusalem ?","Néhémie",["Esdras","Zorobabel","Josué"],"Néhémie 2, versets 17 et 18."],
+  ["M","Quel prophète encouragea la reconstruction du temple aux côtés de Zacharie ?","Aggée",["Malachie","Joël","Abdias"],"Esdras 5, verset 1."],
+  ["D","Quel prophète se disait trop jeune pour parler ?","Jérémie",["Amos","Osée","Ézéchiel"],"Jérémie 1, verset 6."],
+  ["D","Quel roi d'Assyrie assiégea Jérusalem du temps d'Ézéchias ?","Sennachérib",["Assourbanipal","Téglat-Phalasar","Salmanasar"],"2 Rois 18 et 19."],
+  ["D","Combien de soldats assyriens l'ange de l'Éternel frappa-t-il cette nuit-là ?","185 000",["18 500","85 000","1 850"],"2 Rois 19, verset 35."],
+  ["D","Quel roi de Juda retrouva le livre de la Loi en réparant le Temple ?","Josias",["Ézéchias","Manassé","Roboam"],"2 Rois 22, verset 8."],
+  ["D","Quel prophète annonça que le Messie naîtrait à Bethléem Éphrata ?","Michée",["Joël","Osée","Abdias"],"Michée 5, verset 1."],
+  ["D","Quel prophète écrivit : « Le juste vivra par sa foi » ?","Habacuc",["Abdias","Nahum","Sophonie"],"Habacuc 2, verset 4."],
+  ["D","Quel prophète répond à Dieu : « Me voici, envoie-moi » ?","Isaïe",["Jérémie","Ézéchiel","Daniel"],"Isaïe 6, verset 8."],
+  ["D","Quel livre est le dernier de l'Ancien Testament dans la Bible chrétienne ?","Malachie",["Zacharie","Joël","Aggée"],"Malachie est placé en dernier dans l'ordre de la Bible chrétienne."],
+  ["D","Quel prophète vit une vision de quatre êtres vivants et d'un trône dans le ciel ?","Ézéchiel",["Daniel","Isaïe","Amos"],"Ézéchiel 1."],
+  ["D","Combien d'années l'exil à Babylone devait-il durer, selon Jérémie ?","70 ans",["40 ans","100 ans","12 ans"],"Jérémie 25, versets 11 et 12."],
+  ["F","Dans quelle ville Jésus est-il né ?","Bethléem",["Nazareth","Jérusalem","Capharnaüm"],"Matthieu 2, verset 1."],
+  ["F","Quel est le nom de la mère de Jésus ?","Marie",["Anne","Élisabeth","Marthe"],"Luc 1, verset 27."],
+  ["F","Dans quelle ville Jésus a-t-il grandi ?","Nazareth",["Béthanie","Cana","Capharnaüm"],"Luc 2, verset 39."],
+  ["F","Combien d'apôtres Jésus choisit-il parmi ses disciples ?","Douze",["Sept","Soixante-dix","Quatre"],"Matthieu 10, verset 1."],
+  ["F","Quel disciple Jésus appela-t-il « le roc » ?","Pierre",["Jean","Thomas","Judas"],"Matthieu 16, verset 18."],
+  ["F","Quel disciple doubta de la résurrection jusqu'à voir les plaies de Jésus ?","Thomas",["Jacques","Matthieu","Philippe"],"Jean 20, versets 24 à 29."],
+  ["F","Quel disciple trahit Jésus pour trente pièces d'argent ?","Judas Iscariote",["Thomas","Simon le Zélote","Barthélemy"],"Matthieu 26, versets 14 et 15."],
+  ["F","Quel miracle Jésus accomplit-il lors d'un mariage à Cana ?","Il changea l'eau en vin",["Il multiplia les pains","Il marcha sur l'eau","Il guérit un aveugle"],"Jean 2, versets 1 à 11."],
+  ["F","Quel publicain Jésus appela-t-il à le suivre depuis son bureau des impôts ?","Matthieu (Lévi)",["Lazare","Barnabé","Silas"],"Matthieu 9, verset 9."],
+  ["F","Quel est le nom du lieu où Jésus fut crucifié ?","Golgotha",["Gethsémani","Béthanie","Cana"],"Matthieu 27, verset 33."],
+  ["M","Dans quel jardin Jésus pria-t-il avant son arrestation ?","Gethsémani",["Béthanie","Cana","Emmaüs"],"Matthieu 26, verset 36."],
+  ["M","Quelle sœur de Marie et de Lazare était très active dans le service ?","Marthe",["Anne","Salomé","Dorcas"],"Luc 10, versets 38 à 42."],
+  ["M","Quel prêtre fut le père de Jean-Baptiste ?","Zacharie",["Siméon","Joseph","Caïphe"],"Luc 1, versets 5 à 13."],
+  ["M","Quelle femme fut la mère de Jean-Baptiste ?","Élisabeth",["Anne","Marie-Madeleine","Salomé"],"Luc 1, versets 5 à 13. Elle est parente de Marie."],
+  ["M","Quel pharisien vint voir Jésus de nuit ?","Nicodème",["Gamaliel","Caïphe","Simon"],"Jean 3, versets 1 et 2."],
+  ["M","Quel disciple était surnommé « le Zélote » ?","Simon",["Barthélemy","Jacques","Thaddée"],"Matthieu 10, verset 4."],
+  ["M","Quel disciple est appelé « celui que Jésus aimait » dans l'évangile de Jean ?","Jean",["Jacques","Pierre","André"],"Jean 13, verset 23."],
+  ["M","Quel disciple était le frère de Pierre ?","André",["Jacques","Jean","Philippe"],"Jean 1, versets 40 et 41."],
+  ["M","Près de quelle ville Paul fut-il aveuglé par une lumière venue du ciel ?","Damas",["Antioche","Jérusalem","Tarse"],"Actes 9, versets 3 à 8."],
+  ["M","Quelle est la ville natale de Paul ?","Tarse",["Damas","Antioche","Éphèse"],"Actes 9, verset 11, et Actes 21, verset 39."],
+  ["D","Quel homme fut le premier martyr chrétien, lapidé à Jérusalem ?","Étienne",["Philippe","Barnabé","Tite"],"Actes 7, versets 54 à 60."],
+  ["D","Quel compagnon accompagna Paul lors de son premier voyage missionnaire ?","Barnabé",["Silas","Timothée","Tite"],"Actes 13, versets 1 à 3."],
+  ["D","Quel jeune disciple Paul appelle-t-il « mon fils bien-aimé dans la foi » ?","Timothée",["Tite","Silas","Onésime"],"1 Timothée 1, verset 2."],
+  ["D","Quel médecin, compagnon de Paul, a écrit un évangile et les Actes des Apôtres ?","Luc",["Marc","Jean","Matthieu"],"Colossiens 4, verset 14."],
+  ["D","Quel est le plus court des quatre évangiles ?","Marc",["Matthieu","Luc","Jean"],"Son récit est le plus bref des quatre."],
+  ["D","Dans quelle ville Paul fut-il arrêté peu avant son transfert à Rome ?","Jérusalem",["Antioche","Éphèse","Corinthe"],"Actes 21, versets 27 à 36."],
+  ["D","Quel gouverneur romain laissa Paul en prison à Césarée ?","Félix",["Hérode Agrippa","Tibère","Gallion"],"Actes 24, versets 26 et 27."],
+  ["D","Dans quelle ville d'Asie Mineure éclata l'émeute des orfèvres autour du culte d'Artémis ?","Éphèse",["Antioche","Corinthe","Philippes"],"Actes 19, versets 23 à 41."],
+  ["D","Dans quelle lettre de Paul lit-on « Le salaire du péché, c'est la mort » ?","La lettre aux Romains",["La lettre aux Galates","La lettre aux Éphésiens","La lettre aux Philippiens"],"Romains 6, verset 23."],
+  ["D","Quelle maladie Jésus guérit-il dans la maison de Pierre à Capharnaüm ?","La fièvre de la belle-mère de Pierre",["La lèpre","La cécité","La surdité"],"Marc 1, versets 29 à 31."],
+  ["F","Qui était la plus jeune épouse de Jacob, celle qu'il aimait le plus ?","Rachel",["Léa","Rebecca","Sara"],"Genèse 29, versets 17 à 30."],
+  ["F","Quel animal Dieu fournit-il pour remplacer Isaac sur l'autel ?","Un bélier",["Un taureau","Une chèvre","Une colombe"],"Genèse 22, verset 13."],
+  ["F","Comment s'appelait la belle-mère de Ruth ?","Noémi",["Orpa","Débora","Anne"],"Ruth 1, versets 3 à 6."],
+  ["F","Quel fils Ruth et Boaz eurent-ils ?","Obed",["Jessé","Salomon","Nathan"],"Ruth 4, verset 17."],
+  ["F","Qui était le père de David ?","Jessé",["Booz","Obed","Samuel"],"1 Samuel 16, verset 1."],
+  ["F","Quel homme pieux perdit ses biens, ses enfants et sa santé avant de tout retrouver ?","Job",["Élie","Abraham","Jonas"],"Le livre de Job, chapitres 1 et 42."],
+  ["F","Combien de brebis Dieu donna-t-il à Job après son épreuve ?","14 000",["7 000","1 000","24 000"],"Job 42, verset 12."],
+  ["F","Quelle femme tua Sisera en lui enfonçant un piquet dans la tempe ?","Jaël",["Débora","Rahab","Ruth"],"Juges 4, verset 21."],
+  ["F","Quel prophète défia les prophètes de Baal sur le mont Carmel ?","Élie",["Élisée","Michée","Isaïe"],"1 Rois 18."],
+  ["F","Quel fils de David fut oint roi par le prêtre Sadoc ?","Salomon",["Absalom","Amnon","Adonija"],"1 Rois 1, verset 39. Adonija avait tenté de prendre le trône."],
+  ["F","Qui méprisa David en le voyant danser devant l'arche ?","Mical",["Abigaïl","Bethsabée","Achinoam"],"2 Samuel 6, versets 16 à 23."],
+  ["F","Quel roi d'Israël voulut acheter la vigne de Naboth ?","Achab",["Omri","Jéroboam","Baasha"],"1 Rois 21, versets 1 à 4."],
+  ["F","Quel général syrien fut guéri de la lèpre en se baignant sept fois dans le Jourdain ?","Naaman",["Hazaël","Ben-Hadad","Sisera"],"2 Rois 5, versets 10 à 14."],
+  ["F","Quel prophète succéda à Élie ?","Élisée",["Michée","Aggée","Osée"],"2 Rois 2, versets 9 à 15."],
+  ["F","Quelle reine usurpa le trône de Juda après la mort de son fils ?","Athalie",["Jézabel","Vashti","Hérodiade"],"2 Rois 11, verset 1."],
+  ["F","Qui épousa Rebecca ?","Isaac",["Jacob","Ésaü","Laban"],"Genèse 24, verset 67."],
+  ["F","Quel prophète Dieu appelle-t-il « fils d'homme » ?","Ézéchiel",["Daniel","Amos","Jérémie"],"Ézéchiel 2, verset 1."],
+  ["F","Quel scribe écrivit sous la dictée de Jérémie ?","Baruc",["Esdras","Néhémie","Michée"],"Jérémie 36, verset 4."],
+  ["F","Quel ministre d'Assuérus voulut faire périr tous les Juifs ?","Haman",["Mardochée","Nébuzaradan","Joab"],"Esther 3."],
+  ["M","Quel général de David tua Abner par traîtrise ?","Joab",["Abner","Nathan","Ithaï"],"2 Samuel 3, verset 27."],
+  ["M","Quel roi de Tyr fournit des cèdres pour la construction du Temple ?","Hiram",["Achab","Ben-Hadad","Sisera"],"1 Rois 5."],
+  ["M","Quel roi de Juda fut frappé de lèpre pour avoir brûlé de l'encens dans le Temple ?","Ozias",["Achaz","Manassé","Amasias"],"2 Chroniques 26, versets 16 à 21."],
+  ["M","Quelle femme fut la mère de Salomon ?","Bethsabée",["Abigaïl","Mical","Achinoam"],"2 Samuel 12, verset 24."],
+  ["M","Quel roi d'Israël fit construire deux veaux d'or à Dan et à Béthel ?","Jéroboam",["Achab","Omri","Baasha"],"1 Rois 12, versets 28 et 29."],
+  ["M","Quel prophète reprocha à Achab le meurtre de Naboth ?","Élie",["Michée","Nathan","Élisée"],"1 Rois 21, versets 17 à 19."],
+  ["M","Quel prophète ressuscita le fils de la Sunamite ?","Élisée",["Élie","Ézéchiel","Samuel"],"2 Rois 4, versets 32 à 35."],
+  ["M","Quel roi de Juda fut un grand réformateur, fils d'Achaz ?","Ézéchias",["Manassé","Josias","Amon"],"2 Rois 18, verset 3."],
+  ["M","Quelle prophétesse fut consultée au sujet du livre de la Loi retrouvé au temps de Josias ?","Hulda",["Débora","Anne","Noémi"],"2 Rois 22, versets 14 à 20."],
+  ["M","Quel fut le dernier roi de Juda avant l'exil à Babylone ?","Sédécias",["Joachin","Josias","Amon"],"2 Rois 24 et 25."],
+  ["M","Quel officier de Nabuchodonosor libéra Jérémie ?","Nébuzaradan",["Holopherne","Sisera","Haman"],"Jérémie 39, versets 11 à 14."],
+  ["M","Quel Éthiopien sauva Jérémie de la citerne ?","Ébed-Mélec",["Baruc","Ahikam","Guedalia"],"Jérémie 38, versets 7 à 13."],
+  ["M","Quel gouverneur fut installé à Mitspa après la chute de Jérusalem ?","Guedalia",["Zorobabel","Néhémie","Sédécias"],"2 Rois 25, verset 22."],
+  ["M","Quel conseiller d'Absalom donna un conseil qui se retourna contre lui ?","Ahitophel",["Hushaï","Joab","Ébed-Mélec"],"2 Samuel 17."],
+  ["M","Quel fils de Jonathan, boiteux, fut accueilli par David à sa table ?","Mephibosheth",["Ish-Bosheth","Malki-Shoua","Abiathar"],"2 Samuel 9, versets 6 et 7."],
+  ["M","Quel prêtre fut déposé par Salomon pour avoir soutenu Adonija ?","Abiathar",["Sadoc","Azaria","Phinées"],"1 Rois 2, verset 27."],
+  ["M","Quel prophète vit le Seigneur assis sur un trône, entouré des séraphins ?","Isaïe",["Ézéchiel","Jérémie","Daniel"],"Isaïe 6, versets 1 à 3."],
+  ["M","Quel roi fonda la ville de Samarie ?","Omri",["Achab","Jéroboam","Baasha"],"1 Rois 16, verset 24."],
+  ["M","Quel jeune roi de Juda fut couronné par le prêtre Joïada à l'âge de sept ans ?","Joas",["Ozias","Joachaz","Amasias"],"2 Rois 11 et 12."],
+  ["M","Quel roi de Juda fut le père d'Ézéchias ?","Achaz",["Josias","Manassé","Amon"],"2 Rois 16, verset 20."],
+  ["D","Combien d'années de famine le prophète Gad proposa-t-il à David ?","Trois ans",["Sept ans","Un an","Dix ans"],"2 Samuel 24, verset 13."],
+  ["D","Quel roi de Juda fut tué à Méguiddo en combattant le pharaon Néco ?","Josias",["Achaz","Ézéchias","Manassé"],"2 Rois 23, versets 29 et 30."],
+  ["D","Quel pharaon tua Josias à Méguiddo ?","Néco",["Sésac","Shabaka","Ramsès"],"2 Rois 23, verset 29."],
+  ["D","Sous quel arbre Élie s'endormit-il, épuisé, dans le désert ?","Un genêt",["Un figuier","Un olivier","Un palmier"],"1 Rois 19, versets 4 et 5."],
+  ["D","Quel descendant de David ramena les premiers exilés de Babylone à Jérusalem ?","Zorobabel",["Néhémie","Esdras","Aggée"],"Esdras 2 et 3."],
+  ["D","Quel grand prêtre rebâtit l'autel avec Zorobabel au retour de l'exil ?","Josué, fils de Yoçadak",["Éli","Sadoc","Abiathar"],"Esdras 3, verset 2."],
+  ["D","Quelle reine fut répudiée par Assuérus parce qu'elle refusa de se montrer ?","Vashti",["Esther","Athalie","Jézabel"],"Esther 1, versets 10 à 12."],
+  ["D","Quelle fête fut instituée pour commémorer la délivrance des Juifs au temps d'Esther ?","Pourim",["Hanoucca","Yom Kippour","La Pâque"],"Esther 9, versets 26 à 28."],
+  ["D","Combien de jours de jeûne Esther demanda-t-elle avant de se présenter au roi ?","Trois jours",["Sept jours","Un jour","Quarante jours"],"Esther 4, verset 16."],
+  ["D","En combien de jours les murailles de Jérusalem furent-elles achevées sous Néhémie ?","52 jours",["7 jours","40 jours","3 mois"],"Néhémie 6, verset 15."],
+  ["D","Quel officier assyrien parla aux Juifs contre Ézéchias ?","Rabshaqé",["Holopherne","Nébuzaradan","Sisera"],"2 Rois 18, versets 17 à 19."],
+  ["D","Combien d'années le roi Manassé régna-t-il sur Juda ?","55 ans",["31 ans","45 ans","20 ans"],"2 Rois 21, verset 1."],
+  ["D","Quel roi de Juda fut emmené captif à Babylone puis libéré trente-sept ans plus tard ?","Joachin",["Sédécias","Josias","Amon"],"2 Rois 25, versets 27 à 30."],
+  ["D","Quel ami de Job prend la parole le premier dans le dialogue ?","Éliphaz",["Bildad","Tsophar","Élihou"],"Job 4, verset 1."],
+  ["D","Quel ami de Job, le plus jeune, intervient en dernier ?","Élihou",["Éliphaz","Bildad","Tsophar"],"Job 32, verset 2."],
+  ["D","Combien de fils avait Job avant son épreuve ?","Sept fils",["Dix fils","Cinq fils","Douze fils"],"Job 1, verset 2."],
+  ["D","Quel roi d'Israël fut frappé à mort à Ramoth-Galaad malgré son déguisement ?","Achab",["Joram","Jéhu","Omri"],"1 Rois 22, versets 34 et 35."],
+  ["D","Quel roi de Juda fut le père de Manassé ?","Ézéchias",["Josias","Achaz","Amon"],"2 Rois 21, verset 1."],
+  ["D","Quelle est la fille aînée de Saül ?","Mérab",["Mical","Abigaïl","Achinoam"],"1 Samuel 14, verset 49."],
+  ["D","Combien de jours Samuel attendit-il Saül avant d'offrir lui-même le sacrifice ?","Sept jours",["Trois jours","Douze jours","Un jour"],"1 Samuel 13, verset 8."],
+  ["F","Quel ange annonça à Marie la naissance de Jésus ?","Gabriel",["Michel","Raphaël","Uriel"],"Luc 1, versets 26 à 38."],
+  ["F","Par qui Jésus fut-il baptisé ?","Jean-Baptiste",["Pierre","Jacques","Jude"],"Matthieu 3, versets 13 à 15."],
+  ["F","Quelle femme versa un parfum de nard sur les pieds de Jésus ?","Marie de Béthanie",["Marthe","Salomé","Élisabeth"],"Jean 12, verset 3."],
+  ["F","À quel puits Jésus rencontra-t-il une Samaritaine ?","Le puits de Jacob",["Le puits de Béthesda","Le puits d'Hébron","Le puits de Bersabée"],"Jean 4, versets 5 et 6."],
+  ["F","Dans quelle ville habitaient Lazare, Marie et Marthe ?","Béthanie",["Cana","Nazareth","Capharnaüm"],"Jean 11, verset 1."],
+  ["F","Dans quelle parabole un Samaritain soigne-t-il un homme blessé sur la route ?","Le bon Samaritain",["L'enfant prodigue","Le semeur","Les talents"],"Luc 10, versets 30 à 37."],
+  ["F","Quelle parabole raconte le retour d'un fils qui avait dilapidé son héritage ?","Le fils prodigue",["Le bon berger","Les dix vierges","Le riche insensé"],"Luc 15, versets 11 à 32."],
+  ["F","Quel miracle Jésus fit-il en mettant de la boue sur les yeux d'un homme ?","Il guérit un aveugle de naissance",["Il ressuscita un mort","Il guérit un lépreux","Il chassa un démon"],"Jean 9, versets 1 à 7."],
+  ["F","Combien de pains et de poissons Jésus utilisa-t-il pour nourrir cinq mille hommes ?","Cinq pains et deux poissons",["Sept pains et quelques poissons","Trois pains","Douze pains"],"Matthieu 14, versets 17 et 19."],
+  ["F","Quel était le père de Jacques et de Jean, disciples de Jésus ?","Zébédée",["Alphée","Jonas","Zacharie"],"Marc 1, versets 19 et 20."],
+  ["F","Quelle femme fut la première à voir Jésus ressuscité ?","Marie de Magdala",["Marthe","Salomé","Jeanne"],"Jean 20, versets 1 à 18."],
+  ["F","Au bout de combien de jours Jésus ressuscita-t-il selon les Écritures ?","Le troisième jour",["Le deuxième jour","Le quatrième jour","Le septième jour"],"1 Corinthiens 15, verset 4."],
+  ["F","Quel évangile commence par une généalogie partant d'Abraham ?","Matthieu",["Marc","Luc","Jean"],"Matthieu 1, versets 1 à 17."],
+  ["F","Dans quelle ville Jésus s'installa-t-il après avoir quitté Nazareth ?","Capharnaüm",["Cana","Béthanie","Naïn"],"Matthieu 4, verset 13."],
+  ["F","Dans quelle ville Pierre et André étaient-ils nés ?","Béthsaïda",["Capharnaüm","Tibériade","Magdala"],"Jean 1, verset 44."],
+  ["F","Dans quelle ville Paul fut-il lapidé et laissé pour mort ?","Lystres",["Tarse","Antioche","Éphèse"],"Actes 14, versets 19 et 20."],
+  ["F","Quelle île Paul traversa-t-il après son naufrage, en route pour Rome ?","Malte",["Chypre","Crète","Patmos"],"Actes 28, verset 1."],
+  ["F","Quel jeune homme tomba d'une fenêtre pendant que Paul prêchait à Troas ?","Eutyque",["Timothée","Onésime","Tite"],"Actes 20, versets 9 et 10."],
+  ["F","Quel homme Jésus appela-t-il « un véritable Israélite, un homme sans ruse » ?","Nathanaël",["Philippe","Barthélemy","Thomas"],"Jean 1, verset 47."],
+  ["F","Combien de disciples Jésus envoya-t-il en mission deux par deux ?","Soixante-dix",["Douze","Sept","Quarante"],"Luc 10, verset 1."],
+  ["M","Quel âge environ avait Jésus au début de son ministère, selon Luc ?","Environ 30 ans",["Environ 20 ans","Environ 40 ans","Environ 12 ans"],"Luc 3, verset 23."],
+  ["M","Combien de paniers de morceaux restèrent après le repas des cinq mille ?","Douze paniers",["Sept paniers","Quatre paniers","Vingt paniers"],"Matthieu 14, verset 20."],
+  ["M","Dans quelle ville Jésus ressuscita-t-il le fils d'une veuve ?","Naïn",["Cana","Béthanie","Capharnaüm"],"Luc 7, versets 11 à 15."],
+  ["M","Qui fut ressuscitée par Pierre à Joppé ?","Tabitha (Dorcas)",["Lydie","Phoébé","Anne"],"Actes 9, versets 36 à 41."],
+  ["M","Quel apôtre est appelé « Didyme », c'est-à-dire « le jumeau » ?","Thomas",["Jude","Barthélemy","Jacques"],"Jean 11, verset 16."],
+  ["M","Quel pharisien conseilla la prudence au Sanhédrin à propos des apôtres ?","Gamaliel",["Nicodème","Caïphe","Hanne"],"Actes 5, versets 34 à 39."],
+  ["M","Quel grand prêtre présida le procès de Jésus ?","Caïphe",["Zacharie","Gamaliel","Siméon"],"Matthieu 26, versets 57 et 65."],
+  ["M","Quel gouverneur romain prononça la condamnation de Jésus ?","Ponce Pilate",["Félix","Festus","Gallion"],"Matthieu 27, versets 24 à 26."],
+  ["M","Quel roi Hérode fit massacrer les enfants de Bethléem ?","Hérode le Grand",["Hérode Antipas","Hérode Agrippa","Archélaüs"],"Matthieu 2, verset 16."],
+  ["M","Qui poussa à la décapitation de Jean-Baptiste, en réclamant sa tête sur un plat ?","Hérodiade",["Marie","Anne","Élisabeth"],"Marc 6, versets 21 à 28."],
+  ["M","Combien de fois Jésus demande-t-il de pardonner à son frère ?","Soixante-dix fois sept fois",["Sept fois","Trois fois","Sept fois sept mille fois"],"Matthieu 18, verset 22."],
+  ["M","Quel apôtre Paul dit-il avoir vu après la résurrection, avant les Douze ?","Pierre",["Jean","Jacques","Thomas"],"1 Corinthiens 15, versets 5 à 7 : Céphas (Pierre)."],
+  ["M","Quel couple Paul rencontra-t-il à Corinthe, fabricants de tentes ?","Aquilas et Priscille",["Lydie et Phoébé","Marthe et Marie","Zacharie et Élisabeth"],"Actes 18, versets 1 à 3."],
+  ["M","Quelle diaconesse de Cenchrées Paul recommande-t-il aux Romains ?","Phoébé",["Lydie","Priscille","Dorcas"],"Romains 16, verset 1."],
+  ["M","Quel compagnon de Paul écrivit sous sa dictée la lettre aux Romains ?","Tertius",["Silas","Timothée","Luc"],"Romains 16, verset 22."],
+  ["M","Quel esclave fugitif Paul renvoie-t-il à son maître Philémon ?","Onésime",["Tite","Timothée","Épaphras"],"Philémon, versets 10 à 16."],
+  ["M","Dans quelle ville les disciples furent-ils appelés chrétiens pour la première fois ?","Antioche",["Jérusalem","Damas","Éphèse"],"Actes 11, verset 26."],
+  ["M","Quel lévite de Chypre fut surnommé Barnabé, « fils de consolation » ?","Joseph",["Matthias","Silas","Tite"],"Actes 4, versets 36 et 37."],
+  ["M","Combien de jours Jésus jeûna-t-il dans le désert ?","Quarante jours",["Sept jours","Trois jours","Douze jours"],"Matthieu 4, verset 2."],
+  ["M","Qui était le frère de Jésus qui dirigea l'Église de Jérusalem ?","Jacques",["Jude","Simon","Joseph"],"Actes 15, verset 13."],
+  ["D","Quels disciples Jésus appela-t-il « fils du tonnerre » ?","Jacques et Jean",["Pierre et André","Matthieu et Thomas","Philippe et Barthélemy"],"Marc 3, verset 17."],
+  ["D","Quel apôtre fut décapité par ordre d'Hérode Agrippa Ier ?","Jacques, fils de Zébédée",["Jean","André","Philippe"],"Actes 12, verset 2."],
+  ["D","Quel tribun romain sauva Paul de la foule à Jérusalem ?","Claude Lysias",["Félix","Festus","Ponce Pilate"],"Actes 21, versets 31 à 34."],
+  ["D","Quel roi Agrippa entendit la défense de Paul à Césarée ?","Hérode Agrippa II",["Hérode le Grand","Hérode Antipas","Philippe"],"Actes 25 et 26."],
+  ["D","Quelle femme de Félix entendit Paul avec son mari ?","Drusilla",["Bérénice","Hérodiade","Priscille"],"Actes 24, verset 24."],
+  ["D","Quel est le nom du grand prêtre qui fit frapper Paul sur la bouche ?","Ananias",["Caïphe","Anne","Gamaliel"],"Actes 23, verset 2."],
+  ["D","Quel magicien de Chypre s'opposa à Barnabé et Paul ?","Bar-Jésus (Élymas)",["Simon le magicien","Hermogène","Alexandre le forgeron"],"Actes 13, versets 6 à 8."],
+  ["D","Quel haut fonctionnaire éthiopien fut baptisé par Philippe sur la route de Gaza ?","Un eunuque",["Un centurion romain","Un pharisien de Jérusalem","Un marchand de Tyr"],"Actes 8, versets 26 à 39."],
+  ["D","Quel centenier romain fut le premier païen baptisé ?","Corneille",["Félix","Lysias","Julius"],"Actes 10."],
+  ["D","Quel disciple fut élu parmi les sept diacres avec Étienne ?","Philippe",["Barnabé","Silas","Tite"],"Actes 6, verset 5."],
+  ["D","Quel apôtre fut envoyé avec Pierre à Samarie ?","Jean",["Jacques","André","Philippe"],"Actes 8, versets 14 à 17."],
+  ["D","Dans quelle île Jean reçut-il les visions de l'Apocalypse ?","Patmos",["Malte","Chypre","Crète"],"Apocalypse 1, verset 9."],
+  ["D","Dans quelle épître Paul compare-t-il la vie chrétienne à une course vers le prix ?","Première lettre aux Corinthiens",["Lettre aux Galates","Lettre aux Philippiens","Lettre aux Hébreux"],"1 Corinthiens 9, versets 24 à 27."],
+  ["D","Combien de lettres portent le nom de Jean dans le Nouveau Testament ?","Trois",["Une","Deux","Cinq"],"1 Jean, 2 Jean et 3 Jean."],
+  ["D","Quel frère de Jésus est l'auteur d'une lettre courte du Nouveau Testament ?","Jacques",["Jean","Simon","Joseph"],"Jacques 1, verset 1."],
+  ["D","Dans quelle maison de Jérusalem les croyants priaient-ils pendant que Pierre était en prison ?","La maison de Marie, mère de Jean-Marc",["La maison de Lazare","La maison de Zachée","La maison de Simon le lépreux"],"Actes 12, versets 12 à 17."],
+  ["D","Quelle est l'épître la plus courte écrite par Paul ?","Philémon",["Tite","Galates","Éphésiens"],"Philémon ne compte qu'un seul chapitre."],
+  ["D","Quel magicien de Samarie voulut acheter le don du Saint-Esprit ?","Simon",["Élymas","Hermogène","Alexandre"],"Actes 8, versets 18 à 24."],
+  ["D","Quelle marchande de pourpre, originaire de Thyatire, accueillit Paul à Philippes ?","Lydie",["Phoébé","Priscille","Dorcas"],"Actes 16, versets 14 et 15."],
+  ["D","Quel centurion emmena Paul à Rome ?","Julius",["Corneille","Claude Lysias","Félix"],"Actes 27, verset 1."],
+  ["F","Quel est le premier homme créé selon la Genèse ?","Adam",["Noé","Abel","Abraham"],"Genèse 2."],
+  ["F","Quel fils de Noé fut maudit par Noé après une faute de son père ?","Canaan",["Japhet","Sem","Nimrod"],"Genèse 9, versets 20 à 27."],
+  ["F","Quels étaient les trois fils de Noé ?","Sem, Cham et Japhet",["Abel, Seth et Caïn","Isaac, Ismaël et Ésaü","Ruben, Siméon et Lévi"],"Genèse 5, verset 32 ; Genèse 6, verset 10."],
+  ["F","Dans quelle ville les hommes voulurent-ils bâtir une tour jusqu'au ciel ?","Babel",["Ur","Ninive","Harân"],"Genèse 11, versets 1 à 9."],
+  ["F","Quelle belle-fille de Juda se déguisa en prostituée pour obtenir sa descendance ?","Tamar",["Ruth","Dina","Bilha"],"Genèse 38."],
+  ["F","Quelle fille de Jacob et Léa fut violée à Sichem ?","Dina",["Tamar","Rachel","Zilpa"],"Genèse 34, verset 1."],
+  ["F","Quel fils de Jacob était le premier-né de Léa ?","Ruben",["Juda","Siméon","Lévi"],"Genèse 29, verset 32."],
+  ["F","Quel est le plus jeune fils de Jacob ?","Benjamin",["Joseph","Dan","Nephtali"],"Genèse 35, verset 18."],
+  ["F","Quelle servante de Rachel donna deux fils à Jacob ?","Bilha",["Zilpa","Agar","Tamar"],"Genèse 30, versets 3 à 7."],
+  ["F","Quel oncle de Jacob le trompa en lui donnant Léa en mariage ?","Laban",["Potiphar","Jéthro","Térah"],"Genèse 29, versets 21 à 25."],
+  ["F","Quel fils d'Abraham fut chassé avec sa mère Agar dans le désert ?","Ismaël",["Isaac","Ésaü","Lot"],"Genèse 21, versets 9 à 14."],
+  ["F","Lequel des jumeaux d'Isaac et Rebecca naquit en premier ?","Ésaü",["Jacob","Ismaël","Benjamin"],"Genèse 25, versets 25 et 26."],
+  ["F","Quel fils de Joseph reçut le nom de Manassé ?","Manassé",["Éphraïm","Benjamin","Ruben"],"Genèse 41, verset 51."],
+  ["F","Quel fils de Joseph reçut le nom d'Éphraïm ?","Éphraïm",["Manassé","Ruben","Juda"],"Genèse 41, verset 52."],
+  ["F","Quel est le nom de la montagne où l'arche de Noé s'échoua ?","Les monts d'Ararat",["Le Sinaï","L'Hermon","Le Liban"],"Genèse 8, verset 4."],
+  ["F","Quel animal parla à Ève dans le jardin d'Éden ?","Le serpent",["Un lion","Un corbeau","Un âne"],"Genèse 3, verset 1."],
+  ["F","Quel était le nom du jardin où vécurent Adam et Ève ?","Éden",["Gethsémani","Béthanie","Hébron"],"Genèse 2, verset 8."],
+  ["F","Comment s'appelait l'arbre dont Adam et Ève ne devaient pas manger le fruit ?","L'arbre de la connaissance du bien et du mal",["L'arbre de vie","Le figuier","L'olivier"],"Genèse 2, verset 9."],
+  ["F","Quelle plaie tua les premiers-nés d'Égypte ?","La mort des premiers-nés",["La grêle","Les ténèbres","La peste sur le bétail"],"Exode 12, verset 29."],
+  ["F","Quel phénomène guida les Hébreux la nuit dans le désert ?","Une colonne de feu",["Une étoile","Une lampe d'or","Un ange rayonnant"],"Exode 13, verset 21."],
+  ["F","Dans quelle tente Dieu parlait-il à Moïse face à face ?","La tente de réunion",["Le temple","Le palais","La tour"],"Exode 33, versets 7 à 11."],
+  ["F","Quelle ville Josué conquit-il après la défaite d'Aï, en s'appuyant sur une embuscade ?","Aï",["Gabaon","Hébron","Sichem"],"Josué 8."],
+  ["F","Pendant la bataille de Gabaon, que demanda Josué à Dieu ?","Que le soleil s'arrête",["Que la pluie tombe","Que la mer se retire","Que la nuit tombe plus tôt"],"Josué 10, versets 12 et 13."],
+  ["F","De quel pays était originaire Ruth ?","Moab",["Édom","Madian","Ammon"],"Ruth 1, verset 4."],
+  ["F","Qui était le père de Samson ?","Manoah",["Élimélek","Elkana","Mahlon"],"Juges 13, verset 2."],
+  ["F","Quel jeune berger chanta et joua de la harpe devant Saül pour l'apaiser ?","David",["Jonathan","Samuel","Abner"],"1 Samuel 16, verset 23."],
+  ["F","Quel instrument de musique David jouait-il devant Saül ?","La harpe",["La flûte","Le tambour","La trompette"],"1 Samuel 16, verset 23."],
+  ["F","Quel roi montra sa sagesse en proposant de partager un enfant en deux ?","Salomon",["David","Ézéchias","Josias"],"1 Rois 3, versets 16 à 28."],
+  ["F","Dans quel livre de la Bible un homme juste se demande-t-il pourquoi il souffre ?","Job",["Ruth","Esther","Jonas"],"Le livre de Job."],
+  ["F","Quelle prophétesse âgée reconnut l'enfant Jésus au Temple ?","Anne",["Élisabeth","Marie","Marthe"],"Luc 2, versets 36 à 38."],
+  ["F","Quel vieil homme juste reçut l'enfant Jésus dans ses bras au Temple ?","Siméon",["Zacharie","Joseph","Nicodème"],"Luc 2, versets 25 à 35."],
+  ["F","Quel prophète épousa une femme nommée Gomer ?","Osée",["Amos","Michée","Joël"],"Osée 1, versets 2 et 3."],
+  ["F","Quel est le nom de l'homme qui fut le père adoptif de Jésus ?","Joseph",["Zacharie","Zébédée","Alphée"],"Matthieu 1, verset 16."],
+  ["F","Dans quelle ville Jésus fut-il présenté au Temple, bébé ?","Jérusalem",["Bethléem","Nazareth","Béthanie"],"Luc 2, verset 22."],
+  ["F","Quel est le métier de Jésus selon Marc 6, verset 3 ?","Charpentier",["Berger","Pêcheur","Scribe"],"Marc 6, verset 3."],
+  ["F","Quels présents les mages offrirent-ils à Jésus ?","L'or, l'encens et la myrrhe",["L'or, la soie et l'argent","Le blé, le vin et l'huile","Des pierres précieuses et du miel"],"Matthieu 2, verset 11."],
+  ["F","Quel signe guida les mages jusqu'à Jésus ?","Une étoile",["Une comète","Une nuée","Un arc-en-ciel"],"Matthieu 2, verset 2."],
+  ["F","Dans quoi Jésus fut-il déposé à sa naissance ?","Une mangeoire",["Un berceau d'or","Un panier","Un tissu de lin"],"Luc 2, verset 7."],
+  ["F","Qui furent les premiers à recevoir l'annonce de la naissance de Jésus ?","Les bergers",["Les mages","Les pharisiens","Les prêtres du Temple"],"Luc 2, versets 8 à 15."],
+  ["F","Quel est le nom du Pharaon qui refusa de libérer Israël ?","Pharaon",["Nabuchodonosor","Assuérus","Cyrus"],"Exode 5."],
+  ["F","Dans quel livre se trouvent les paroles « Au commencement » ?","Genèse",["Exode","Job","Psaumes"],"Genèse 1, verset 1."],
+  ["F","Quel livre suit la Genèse dans la Bible ?","Exode",["Lévitique","Nombres","Josué"],"Ordre des livres de la Bible."],
+  ["F","Quel est le dernier livre de la Bible ?","Apocalypse",["Jude","Jacques","3 Jean"],"Apocalypse."],
+  ["F","Quel évangéliste rapporte que Jésus lava les pieds de ses disciples ?","Jean",["Matthieu","Marc","Luc"],"Jean 13."],
+  ["F","Dans quelle ville Jésus choisit-il de vivre après avoir quitté Nazareth ?","Capharnaüm",["Cana","Béthanie","Naïn"],"Matthieu 4, verset 13."],
+  ["F","Quelle île Paul atteignit-il après son naufrage en route pour Rome ?","Malte",["Chypre","Crète","Patmos"],"Actes 28, verset 1."],
+  ["F","Quel disciple de Jésus demanda : « Montre-nous le Père » ?","Philippe",["André","Thomas","Simon"],"Jean 14, verset 8."],
+  ["F","Quel est le nom du prisonnier libéré à la place de Jésus ?","Barabbas",["Lazare","Zachée","Nicodème"],"Marc 15, versets 6 à 15."],
+  ["F","Dans quel livre la vanité des vanités est-elle évoquée ?","Qohélet (l'Ecclésiaste)",["Job","Proverbes","Ruth"],"Qohélet 1, verset 2."],
+  ["F","Quel livre contient la prière « Père, pardonne-leur » ?","Luc",["Matthieu","Jean","Marc"],"Luc 23, verset 34."],
+  ["F","Quelle fête vit la descente de l'Esprit Saint sur les apôtres ?","La Pentecôte",["La Pâque","Souccot","Pourim"],"Actes 2, versets 1 à 4."],
+  ["F","Quel est le titre du livre qui contient la vision de Jean à Patmos ?","L'Apocalypse",["Le Cantique","Les Lamentations","Les Proverbes"],"Apocalypse 1, verset 9."],
+  ["F","Qui mentit au Saint-Esprit avec sa femme Saphira ?","Ananias",["Barnabé","Silas","Sceva"],"Actes 5, versets 1 à 5."],
+  ["F","Quel gardien de prison se convertit à Philippes après un tremblement de terre ?","Un geôlier",["Un centurion","Un scribe","Un pharisien"],"Actes 16, versets 27 à 34."],
+  ["F","Quel fils d'Éli fut le père d'Ichabod ?","Phinées",["Hophni","Abner","Ithaï"],"1 Samuel 4, verset 11."],
+  ["D","Quel roi d'Assyrie assiégea Jérusalem du temps d'Ézéchias ?","Sennachérib",["Assourbanipal","Téglat-Phalasar","Salmanasar"],"2 Rois 18 et 19."],
+  ["D","Quel âge avait Noé au moment du déluge ?","600 ans",["500 ans","700 ans","900 ans"],"Genèse 7, verset 6."],
+  ["D","Quel était le père de Noé ?","Lamek",["Hénoch","Mathusalem","Seth"],"Genèse 5, versets 28 et 29."],
+  ["D","Combien d'années vécut Adam selon la Genèse ?","930 ans",["800 ans","969 ans","700 ans"],"Genèse 5, verset 5."],
+  ["D","Quel âge avait Moïse à sa mort ?","120 ans",["100 ans","110 ans","130 ans"],"Deutéronome 34, verset 7."],
+  ["D","Quel âge avait Josué à sa mort ?","110 ans",["90 ans","120 ans","100 ans"],"Josué 24, verset 29."],
+  ["D","Quel âge avait Aaron à sa mort ?","123 ans",["120 ans","130 ans","110 ans"],"Nombres 33, verset 39."],
+  ["D","Combien d'années Ismaël vécut-il ?","137 ans",["120 ans","175 ans","180 ans"],"Genèse 25, verset 17."],
+  ["D","Quel ancêtre d'Abraham est nommé dans la généalogie qui descend de Sem ?","Sem",["Japhet","Cham","Canaan"],"Genèse 11, versets 10 à 26."],
+  ["D","Quel roi de Sodome fut vaincu avec Lot par les quatre rois ?","Bera",["Melchisédek","Abimélek","Amraphel"],"Genèse 14, verset 2."],
+  ["D","Quel roi d'Élam dirigeait la coalition contre Sodome ?","Kedorlaomer",["Amraphel","Arioch","Tidal"],"Genèse 14, versets 1 à 5."],
+  ["D","Combien d'années vécut Isaac ?","180 ans",["120 ans","150 ans","175 ans"],"Genèse 35, verset 28."],
+  ["D","Pendant combien de jours les Égyptiens pleurèrent-ils Jacob ?","70 jours",["40 jours","7 jours","30 jours"],"Genèse 50, verset 3."],
+  ["D","Quel âge avait Joseph à sa mort ?","110 ans",["120 ans","90 ans","100 ans"],"Genèse 50, verset 26."],
+  ["D","Quel fils de Bilha ancêtre des Danites est né à Jacob ?","Dan",["Nephtali","Gad","Aser"],"Genèse 30, verset 6."],
+  ["D","Quel fils aîné de Juda mourut sans postérité ?","Er",["Onan","Séla","Pharès"],"Genèse 38, verset 7."],
+  ["D","Quelle femme épousa Abraham après la mort de Sara ?","Qetoura",["Agar","Bilha","Rebecca"],"Genèse 25, verset 1."],
+  ["D","Quel fils de Qetoura fut l'ancêtre des Madianites ?","Madian",["Zimran","Ismaël","Jokschan"],"Genèse 25, verset 2."],
+  ["D","Quel âge avait Jacob quand il se présenta devant Pharaon ?","130 ans",["100 ans","120 ans","150 ans"],"Genèse 47, verset 9."],
+  ["D","Qui était le prêtre d'On dont la fille épousa Joseph ?","Potiphera",["Potiphar","Laban","Jéthro"],"Genèse 41, verset 45."],
+  ["D","Quelle femme Joseph épousa-t-il en Égypte ?","Asnath",["Rachel","Léa","Tamar"],"Genèse 41, verset 45."],
+  ["D","Quel patriarche était le fils de Jacob avec une femme nommée Léa, né après Siméon, ancêtre des prêtres ?","Lévi",["Juda","Ruben","Issacar"],"Genèse 29, verset 34."],
+  ["D","Combien de rois Josué vainquit-il selon le livre de Josué ?","31 rois",["12 rois","40 rois","7 rois"],"Josué 12, verset 24."],
+  ["D","Quel roi de Jérusalem s'allia contre Gabaon ?","Adoni-Tsédek",["Hiram","Melchisédek","Jabin"],"Josué 10, verset 1."],
+  ["D","Quel roi de Hatsor dirigea une coalition contre Israël ?","Jabin",["Adoni-Tsédek","Og","Sihon"],"Josué 11, verset 1."],
+  ["D","Quel nom Noémi demande-t-elle qu'on lui donne après la mort de son mari ?","Mara",["Hanna","Sara","Débora"],"Ruth 1, verset 20."],
+  ["D","Combien de fils avait Gédéon ?","Soixante-dix",["Douze","Sept","Quarante"],"Juges 8, verset 30."],
+  ["D","Combien d'années Samson jugea-t-il Israël ?","20 ans",["10 ans","40 ans","7 ans"],"Juges 16, verset 31."],
+  ["D","Combien d'années la paix dura-t-elle après le juge Othniel ?","40 ans",["20 ans","80 ans","10 ans"],"Juges 3, verset 11."],
+  ["D","Quel juge gouverna Israël pendant 22 ans et eut trente fils ?","Jaïr",["Abdon","Élon","Tola"],"Juges 10, versets 3 et 4."],
+  ["D","Quel fils de Gédéon se proclama roi après sa mort ?","Abimélek",["Jaïr","Ibzan","Élon"],"Juges 9, verset 6."],
+  ["D","Quel était le premier mari de Ruth ?","Mahlon",["Élimélek","Kilion","Boaz"],"Ruth 1, versets 4 et 5."],
+  ["D","Quels deux rois madianites furent exécutés par Gédéon ?","Zébah et Tsalmunna",["Sihon et Og","Balak et Agag","Hiram et Adoni-Tsédek"],"Juges 8, verset 21."],
+  ["D","Quel était le père de Gédéon ?","Joas",["Éli","Abiézer","Manoah"],"Juges 6, versets 29 à 31."],
+  ["D","Quel roi de Gath accueillit David en fuite ?","Akish",["Achish","Abimélek","Nahash"],"1 Samuel 21, verset 10."],
+  ["D","Quel Édomite massacra les prêtres de Nob ?","Doëg",["Abiathar","Éli","Phinées"],"1 Samuel 22, verset 18."],
+  ["D","Quel grand prêtre donna à David le pain sacré ?","Achimélek",["Éli","Caïphe","Phinées"],"1 Samuel 21, verset 6."],
+  ["D","Quel frère de Joab fut l'un des trois vaillants de David ?","Abishaï",["Asahel","Benaya","Hushaï"],"2 Samuel 23, verset 18."],
+  ["D","Quel vaillant guerrier de David tua un lion dans une fosse par un jour de neige ?","Benaya",["Joab","Abishaï","Élhanan"],"2 Samuel 23, verset 20."],
+  ["D","Quel prophète vit une vision de chevaux de différentes couleurs ?","Zacharie",["Ézéchiel","Daniel","Aggée"],"Zacharie 1, verset 8."],
+  ["D","Quel prophète reçut l'ordre de manger un rouleau écrit ?","Ézéchiel",["Jérémie","Daniel","Isaïe"],"Ézéchiel 2, verset 8 à 3, verset 3."],
+  ["D","Dans quel livre apparaît le « fils d'homme » venant sur les nuées ?","Daniel",["Ézéchiel","Isaïe","Zacharie"],"Daniel 7, verset 13."],
+  ["D","Quel prophète acheta un champ à Anathoth pendant le siège de Jérusalem ?","Jérémie",["Ézéchiel","Michée","Isaïe"],"Jérémie 32, versets 6 à 9."],
+  ["D","Quel prophète dessina le Serviteur souffrant, dans un chant au chapitre 53 ?","Isaïe",["Jérémie","Ézéchiel","Daniel"],"Isaïe 53."],
+  ["D","Quel prophète annonça le jour de l'Éternel et le parla de Jérusalem ?","Sophonie",["Amos","Joël","Abdias"],"Sophonie 1, verset 14."],
+  ["D","Quel prophète reprocha aux gens de vivre dans des maisons lambrissées pendant que le Temple restait en ruine ?","Aggée",["Zacharie","Malachie","Joël"],"Aggée 1, verset 4."],
+  ["D","Quel prophète écrivit « Je vous ai aimés, dit l'Éternel » ?","Malachie",["Osée","Aggée","Joël"],"Malachie 1, verset 2."],
+  ["D","Quel prophète écrivit contre Édom, dans le plus court livre prophétique de l'Ancien Testament ?","Abdias",["Nahum","Sophonie","Habacuc"],"Abdias 1."],
+  ["D","Quel livre de la Bible est le plus court parmi les livres prophétiques ?","Abdias",["Joël","Michée","Nahum"],"Abdias, un seul chapitre."],
+  ["D","Quel roi d'Israël fut assassiné par Zimri après deux ans de règne ?","Élah",["Baasha","Omri","Achab"],"1 Rois 16, verset 9."],
+  ["D","Quel roi de Juda fit passer ses fils par le feu ?","Achaz",["Manassé","Amon","Joachin"],"2 Rois 16, verset 3."],
+  ["D","Quel fut le dernier roi d'Israël ?","Osée",["Pekach","Zacharie","Shallum"],"2 Rois 17, verset 1."],
+  ["D","Quel prophète reçut le message d'un Dieu qui l'attend dans un silence doux ?","Élie",["Élisée","Ézéchiel","Michée"],"1 Rois 19, versets 11 et 12."],
+  ["D","De quel pays venait Élie le Tishbite ?","Galaad",["Samarie","Judée","Édom"],"1 Rois 17, verset 1."],
+  ["D","Dans quelle ville habitait la veuve nourrie par Élie pendant la famine ?","Sarepta",["Damas","Samarie","Jéricho"],"1 Rois 17, verset 9."],
+  ["D","Quelle fête commémore la dédicace du Temple après sa profanation ?","Hanoucca",["Pourim","Pâque","Yom Kippour"],"Jean 10, verset 22 : la fête de la dédicace."],
+  ["D","Combien de temps Paul resta-t-il à Corinthe, selon Actes 18 ?","18 mois",["6 mois","2 ans","3 ans"],"Actes 18, verset 11."],
+  ["D","Combien de temps Paul enseigna-t-il à Éphèse ?","Deux ans",["Trois mois","Six mois","Cinq ans"],"Actes 19, verset 10."],
+  ["D","Dans quelle ville grecque Paul se rendit-il seul, après Thessalonique et Bérée ?","Athènes",["Corinthe","Philippes","Sparte"],"Actes 17, versets 15 et 16."],
+  ["D","Quel était le nom de l'apôtre qui remplaça Judas ?","Matthias",["Barnabé","Silas","Joseph Barsabbas"],"Actes 1, versets 23 à 26."],
+  ["D","Quel roi juif fit arrêter Pierre et tuer Jacques ?","Hérode Agrippa",["Hérode Antipas","Hérode le Grand","Archélaüs"],"Actes 12, versets 1 à 3."],
+  ["D","Quel homme porta la croix de Jésus à sa place ?","Simon de Cyrène",["Joseph d'Arimathie","Barabbas","Nicodème"],"Marc 15, verset 21."],
+  ["D","Quel homme reçut le corps de Jésus pour le déposer dans son tombeau ?","Joseph d'Arimathie",["Nicodème","Simon de Cyrène","Lazare"],"Jean 19, verset 38."],
+  ["D","Quel apôtre était fils d'Alphée ?","Jacques le Mineur",["Jude","Simon","Barthélemy"],"Marc 3, verset 18."],
+  ["D","Quel apôtre est aussi appelé Thaddée ?","Jude",["Simon","Barthélemy","Jacques d'Alphée"],"Marc 3, verset 18."],
+  ["D","Combien de jours Jésus enseigna-t-il après sa résurrection avant son ascension ?","40 jours",["7 jours","3 jours","12 jours"],"Actes 1, verset 3."],
+  ["D","Quelle est la première lettre de Pierre adressée à qui ?","Aux étrangers dispersés",["Aux Romains","Aux Corinthiens","Aux Galates"],"1 Pierre 1, verset 1."],
+  ["D","Quelle lettre du Nouveau Testament est attribuée à Jude, frère de Jacques ?","La lettre de Jude",["La lettre de Jacques","La première lettre de Pierre","La lettre aux Hébreux"],"Jude 1."],
+  ["D","Dans quelle lettre Paul évoque-t-il Abraham comme modèle de la foi ?","La lettre aux Romains",["La lettre aux Hébreux","La lettre de Jacques","La lettre à Tite"],"Romains 4."],
+  ["D","Combien de disciples Jésus envoya-t-il en mission deux par deux ?","Soixante-dix",["Douze","Sept","Quarante"],"Luc 10, verset 1."],
+  ["D","Quel roi de Juda s'allia avec Achab contre les Syriens à Ramoth-Galaad ?","Josaphat",["Ézéchias","Asa","Jotham"],"1 Rois 22, verset 2."],
+  ["D","Quel fils de Josaphat régna sur Juda ?","Joram",["Achab","Achazia","Ozias"],"2 Rois 8, verset 16."],
+  ["D","Quel roi de Juda était le fils d'Abija ?","Asa",["Josaphat","Roboam","Ézéchias"],"1 Rois 15, verset 8."],
+  ["D","Quel roi d'Israël fut frappé d'une maladie après avoir consulté Baal-Zebub ?","Achazia",["Joram","Jéhu","Achab"],"2 Rois 1, verset 2."],
+  ["D","Qui précipita Jézabel par la fenêtre ?","Des eunuques",["Ses servantes","Des soldats de Samarie","Des prêtres de Baal"],"2 Rois 9, verset 33."],
+  ["D","Qui cacha le jeune Joas pendant six ans dans le Temple ?","Josabeth",["Jézabel","Athalie","Hulda"],"2 Rois 11, versets 2 et 3."],
+  ["D","Quel est le nom du roi Ochozias, fils de Joram ?","Ochozias",["Joas","Amasias","Joachaz"],"2 Rois 8, verset 24."],
+  ["D","Quel roi d'Israël avait fait tuer Naboth pour prendre sa vigne ?","Achab",["Omri","Jéroboam","Baasha"],"1 Rois 21, versets 1 à 16."],
+  ["D","Dans quel livre de la Bible le nom de Dieu n'apparaît-il jamais ?","Esther",["Ruth","Job","Daniel"],"Le livre d'Esther ne nomme pas Dieu."],
+  ["D","Combien de psaumes compte le livre des Psaumes ?","150",["100","120","200"],"Le livre des Psaumes compte 150 psaumes."],
+  ["D","Combien de proverbes Salomon aurait-il prononcés selon 1 Rois 5 ?","3 000",["300","30","1 000"],"1 Rois 5, verset 12."],
+  ["D","Quel psaume est attribué à David après sa faute avec Bethsabée ?","Psaume 51",["Psaume 23","Psaume 91","Psaume 139"],"Psaume 51."],
+  ["D","Quel psaume commence par « Le Seigneur est mon berger » ?","Psaume 23",["Psaume 51","Psaume 1","Psaume 150"],"Psaume 23."],
+  ["M","Quel roi de Juda fit des réformes et brisa les statues de la déesse Ashéra ?","Ézéchias",["Manassé","Amon","Achaz"],"2 Rois 18, verset 4."],
+  ["M","Quel roi d'Israël devint roi après la mort de son père Omri ?","Achab",["Jéhu","Joram","Achazia"],"1 Rois 16, versets 28 à 30."],
+  ["M","Qui était le père d'Achab ?","Omri",["Jéroboam","Baasha","Zimri"],"1 Rois 16, verset 28."],
+  ["M","Quel roi d'Israël fut anointé par un serviteur d'Élisée pour détruire la maison d'Achab ?","Jéhu",["Joram","Achazia","Achab"],"2 Rois 9, versets 1 à 6."],
+  ["M","Quelle est la capitale du royaume du Nord ?","Samarie",["Béthel","Sichem","Tirsa"],"1 Rois 16, verset 24."],
+  ["M","Quelle est la capitale du royaume de Juda ?","Jérusalem",["Samarie","Sichem","Hébron"],"1 Rois 12."],
+  ["M","Quel roi de Syrie assiégea Samarie du temps d'Achab ?","Ben-Hadad",["Hazaël","Naaman","Rezon"],"1 Rois 20, verset 1."],
+  ["M","Quel roi d'Israël pleura auprès d'Élisée mourant ?","Joas",["Achab","Jéhu","Omri"],"2 Rois 13, verset 14."],
+  ["M","Qui était le roi d'Israël dont le père était Nebat ?","Jéroboam",["Baasha","Omri","Achab"],"1 Rois 12, verset 20."],
+  ["M","Quel roi d'Israël fut le fils de Nebat et fit construire des veaux d'or ?","Jéroboam",["Achab","Omri","Baasha"],"1 Rois 12, versets 28 et 29."],
+  ["M","Quel roi de Juda fut le fils de Salomon ?","Roboam",["Abija","Joas","Ézéchias"],"1 Rois 14, verset 21."],
+  ["M","Qui était le fils de Jonathan que David accueillit à sa table ?","Mephibosheth",["Ish-Bosheth","Malki-Shoua","Abiathar"],"2 Samuel 9, versets 6 et 7."],
+  ["M","Quel roi d'Israël pleura devant Élisée sur son lit de mort ?","Joas",["Achab","Jéhu","Omri"],"2 Rois 13."],
+  ["M","Quel prêtre eut un fils nommé Phinées ?","Éli",["Samuel","Caïphe","Aaron"],"1 Samuel 1, verset 3."],
+  ["M","Quel juge fut le seul des fils de Gédéon à survivre au massacre ?","Jotham",["Abimélek","Ibzan","Élon"],"Juges 9, verset 5."],
+  ["M","Quel fils de Jacob et Léa était le second ?","Siméon",["Ruben","Lévi","Juda"],"Genèse 29, verset 33."],
+  ["M","Quel fils de Juda et Tamar naquit de cette union ?","Pérès",["Zara","Onan","Séla"],"Genèse 38, verset 29."],
+  ["M","Quel fils de Noé vit son père nu et le raconta à ses frères ?","Cham",["Japhet","Sem","Canaan"],"Genèse 9, versets 22 à 24."],
+  ["M","Qui soutint les bras de Moïse avec Aaron pendant la bataille contre Amalek ?","Hur",["Caleb","Josué","Othniel"],"Exode 17, verset 12."],
+  ["M","Quels fils d'Éli moururent le même jour ?","Hophni et Phinées",["Abner et Joab","Nadab et Abihou","Ithaï et Achab"],"1 Samuel 4, verset 11."],
+  ["M","Quels fils d'Aaron périrent pour avoir offert un feu étranger ?","Nadab et Abihou",["Éléazar et Ithamar","Phinées et Hour","Caleb et Josué"],"Lévitique 10, versets 1 et 2."],
+  ["M","Quel artisan construisit le tabernacle avec Oholiab ?","Betsaleel",["Hiram","Aaron","Caleb"],"Exode 31, verset 2."],
+  ["M","Quel lévite se révolta contre Moïse et fut englouti par la terre ?","Coré",["Caleb","Othniel","Josué"],"Nombres 16."],
+  ["M","Quel homme prit une partie du butin interdit à Jéricho et causa la défaite d'Aï ?","Acan",["Gédéon","Caleb","Othniel"],"Josué 7."],
+  ["M","Quel juge de Galaad fit un vœu imprudent contre les Ammonites ?","Jephté",["Gédéon","Samson","Abdon"],"Juges 11."],
+  ["M","Quel roi moabite fut tué par Ehud ?","Églon",["Sihon","Og","Balak"],"Juges 3, versets 15 à 22."],
+  ["M","Quel frère proposa de vendre Joseph aux marchands plutôt que de le tuer ?","Juda",["Ruben","Siméon","Lévi"],"Genèse 38."],
+  ["M","Quel est le nom de l'ancêtre de David né de Ruth et Boaz ?","Pérès",["Juda","Obed","Salmon"],"Ruth 4, versets 18 à 22."],
+  ["M","À quelle époque se déroule le livre de Ruth ?","Au temps des juges",["Au temps de Salomon","Au temps de Moïse","Pendant l'exil"],"Ruth 1, verset 1."],
+  ["M","Dans quelle ville Samson fut-il enfermé par les Philistins ?","Gaza",["Ékron","Ashdod","Ascalon"],"Juges 16, verset 21."],
+  ["M","Combien de rois de Madian avait-on capturés avant de les exécuter ?","Deux",["Trois","Cinq","Sept"],"Juges 8, versets 18 à 21."],
+  ["M","Sur quelle montagne Saül et ses fils moururent-ils ?","Guilboa",["Carmel","Sinaï","Thabor"],"1 Samuel 31, verset 1."],
+  ["M","Dans quelle ville David fut-il sacré roi de Juda ?","Hébron",["Jérusalem","Bethléem","Silo"],"2 Samuel 2, verset 4."],
+  ["M","Quelle est la ville natale de Samuel ?","Ramah",["Silo","Guibéa","Béthel"],"1 Samuel 1, verset 19."],
+  ["M","Dans quelle ville Saül fut-il proclamé roi ?","Mitspa",["Guibéa","Silo","Béthel"],"1 Samuel 10, verset 17."],
+  ["M","Quel roi des Ammonites Saül combattit-il au début de son règne ?","Nahash",["Og","Sihon","Balak"],"1 Samuel 11, versets 1 et 2."],
+  ["M","Quel roi amalécite Saül épargna-t-il contre l'ordre de Dieu ?","Agag",["Og","Balak","Sihon"],"1 Samuel 15, versets 8 et 9."],
+  ["M","Quel fils de David fut tué par Absalom après avoir violé Tamar ?","Amnon",["Absalom","Adonija","Salomon"],"2 Samuel 13, versets 28 et 29."],
+  ["M","Quelle fille de David fut violée par son demi-frère Amnon ?","Tamar",["Mical","Abigaïl","Achinoam"],"2 Samuel 13, verset 1."],
+  ["M","Quelle femme apaisa David par sa sagesse après l'affaire de Nabal ?","Abigaïl",["Mical","Bethsabée","Achinoam"],"1 Samuel 25."],
+  ["M","Quel homme riche refusa de donner des vivres à David ?","Nabal",["Achab","Hiram","Naaman"],"1 Samuel 25, versets 2 à 11."],
+  ["M","Quel fils de David tenta de se proclamer roi avant Salomon ?","Adonija",["Absalom","Amnon","Chimham"],"1 Rois 1, verset 5."],
+  ["M","Qui était l'auteur présumé du Cantique des cantiques ?","Salomon",["David","Moïse","Ézéchias"],"Cantique 1, verset 1."],
+  ["M","Quel livre sapiential est attribué au roi Salomon ?","Proverbes",["Job","Psaumes","Lamentations"],"Proverbes 1, verset 1."],
+  ["M","Quel livre se compose de chants de deuil sur la destruction de Jérusalem ?","Lamentations",["Ruth","Osée","Joël"],"Lamentations."],
+  ["M","Quel prophète se présentait comme berger de Tekoa ?","Amos",["Michée","Joël","Abdias"],"Amos 1, verset 1."],
+  ["M","Quel prophète annonça la chute de Ninive ?","Nahum",["Jonas","Sophonie","Michée"],"Nahum 1, verset 1."],
+  ["M","Quel prophète demanda : « Qu'est-ce que l'Éternel demande de toi ? »","Michée",["Osée","Isaïe","Amos"],"Michée 6, verset 8."],
+  ["M","Quel prophète annonça l'effusion de l'Esprit sur toute chair ?","Joël",["Osée","Amos","Nahum"],"Joël 3, verset 1."],
+  ["M","Combien de temps Jésus passa-t-il au désert après son baptême ?","40 jours",["7 jours","3 jours","12 jours"],"Matthieu 4, verset 2."],
+  ["M","Quel évangéliste rapporte la prière : « Père, pardonne-leur » ?","Luc",["Matthieu","Jean","Marc"],"Luc 23, verset 34."],
+  ["M","Quelle lettre de Paul parle de la suprématie du Christ ?","La lettre aux Colossiens",["La lettre aux Galates","La lettre aux Thessaloniciens","La lettre aux Éphésiens"],"Colossiens 1."],
+  ["M","Dans quelle lettre Paul écrit-il « Je puis tout par celui qui me fortifie » ?","La lettre aux Philippiens",["La lettre aux Galates","La lettre aux Romains","La lettre aux Éphésiens"],"Philippiens 4, verset 13."],
+  ["M","Quel disciple Jésus interrogea trois fois sur son amour ?","Pierre",["Jean","Thomas","Jacques"],"Jean 21, versets 15 à 17."],
+  ["M","Quel livre suit l'Exode dans le Pentateuque ?","Lévitique",["Nombres","Deutéronome","Josué"],"Ordre du Pentateuque."],
+  ["M","Quel est le nom de la lettre écrite à Tite en Crète ?","La lettre à Tite",["La lettre à Timothée","La lettre à Philémon","La lettre aux Hébreux"],"Tite 1, verset 5."],
+  ["M","Combien de temps Jésus enseigna-t-il après sa résurrection ?","40 jours",["7 jours","3 jours","12 jours"],"Actes 1, verset 3."],
+  ["M","Sur quelle montagne Jésus quitta-t-il la terre pour monter au ciel ?","Le mont des Oliviers",["Le Carmel","Le Thabor","Le Sinaï"],"Actes 1, verset 12."],
+  ["M","Qui était le frère de Jésus qui dirigea l'Église de Jérusalem ?","Jacques",["Jude","Simon","Joseph"],"Actes 15, verset 13."],
+  ["M","Quel lévite de Chypre fut surnommé Barnabé ?","Joseph",["Matthias","Silas","Tite"],"Actes 4, versets 36 et 37."],
+  ["M","Quelle diaconesse de Cenchrées Paul recommande-t-il aux Romains ?","Phoébé",["Lydie","Priscille","Dorcas"],"Romains 16, verset 1."],
+  ["M","Quel compagnon de Paul écrivit sous sa dictée la lettre aux Romains ?","Tertius",["Silas","Timothée","Luc"],"Romains 16, verset 22."],
+  ["M","Quel esclave fugitif Paul renvoie-t-il à son maître Philémon ?","Onésime",["Tite","Timothée","Épaphras"],"Philémon, versets 10 à 16."],
+  ["M","Dans quelle ville les disciples furent-ils appelés chrétiens pour la première fois ?","Antioche",["Jérusalem","Damas","Éphèse"],"Actes 11, verset 26."],
+  ["M","Dans quelle ville les Juifs examinaient-ils les Écritures chaque jour ?","Bérée",["Thessalonique","Athènes","Corinthe"],"Actes 17, verset 11."],
+  ["M","Quel proconsul de Corinthe refusa de juger Paul ?","Gallion",["Félix","Festus","Lysias"],"Actes 18, versets 12 à 17."],
+  ["M","Qu'est-ce que Paul délivra d'une jeune servante à Philippes ?","Un esprit de divination",["Une fièvre","La cécité","Un esprit muet"],"Actes 16, versets 16 à 18."],
+  ["M","Quel disciple reconnut le premier Jésus sur le rivage après la pêche miraculeuse ?","Jean",["André","Jacques","Thomas"],"Jean 21, versets 7 et 8."],
+  ["M","Quel apôtre répondit : « Seigneur, à qui irions-nous ? Tu as les paroles de la vie éternelle » ?","Pierre",["Jean","Thomas","André"],"Jean 6, verset 68."],
+  ["M","Combien de personnes Jésus nourrit-il à la seconde multiplication des pains ?","4 000 hommes",["5 000","10 000","500"],"Matthieu 15, verset 38."],
+  ["M","Chez quel pharisien une femme pécheresse oignit-elle les pieds de Jésus ?","Simon",["Gamaliel","Nicodème","Caïphe"],"Luc 7, versets 36 à 50."],
+  ["M","Quel était l'âge de la fille de Jaïr ?","12 ans",["8 ans","15 ans","20 ans"],"Marc 5, verset 42."],
+  ["M","Quel chef de synagogue vit sa fille ressuscitée par Jésus ?","Jaïr",["Nicodème","Zacharie","Gamaliel"],"Marc 5, versets 22 à 42."],
+  ["M","Quel aveugle fut guéri par Jésus près de Jéricho ?","Bartimée",["Lazare","Zachée","Jaïr"],"Marc 10, versets 46 à 52."],
+  ["M","Parmi les dix lépreux guéris, qui revint remercier Jésus ?","Un Samaritain",["Un Romain","Un Galiléen","Un publicain"],"Luc 17, versets 11 à 19."],
+  ["M","Quel est le nom de la parabole où un homme laisse 99 brebis pour en chercher une ?","La brebis perdue",["Le bon Samaritain","Le semeur","Les talents"],"Luc 15, versets 3 à 7."],
+  ["M","Dans quelle parabole des serviteurs font fructifier de l'argent reçu de leur maître ?","Les talents",["Les dix vierges","Le bon berger","Le riche insensé"],"Matthieu 25, versets 14 à 30."],
+  ["M","Dans quelle parabole une femme cherche une pièce perdue ?","La drachme perdue",["La brebis perdue","Le fils prodigue","Le levain"],"Luc 15, versets 8 à 10."],
+  ["M","Quel homme riche fut appelé « insensé » parce qu'il amassait des greniers ?","Le riche insensé",["Lazare","Les talents","Le semeur"],"Luc 12, versets 16 à 21."],
+  ["M","Quel est le titre de la parabole des dix jeunes femmes et de l'huile ?","Les dix vierges",["Les talents","Le levain","Les deux fils"],"Matthieu 25, versets 1 à 13."],
+  ["M","Quel nom, signifiant « roc », Jésus donna-t-il à Simon ?","Pierre",["Jean","Thomas","Judas"],"Matthieu 16, verset 18."],
+  ["M","Qui était le père de Simon-Pierre et André ?","Jonas",["Zébédée","Alphée","Zacharie"],"Jean 1, verset 42."],
+  ["M","Quel est le nom du père de Jésus de Nazareth selon Matthieu ?","Joseph",["Zacharie","Zébédée","Alphée"],"Matthieu 1, verset 16."],
+  ["D","Quel roi juif tua Jacques et fit arrêter Pierre ?","Hérode Agrippa",["Hérode Antipas","Hérode le Grand","Archélaüs"],"Actes 12."],
+  ["D","Quel est le nom du centurion qui convoya Paul à Rome ?","Julius",["Corneille","Claude Lysias","Félix"],"Actes 27, verset 1."],
+  ["M","Quel roi de Babylone détruisit le Temple de Salomon ?","Nabuchodonosor",["Cyrus","Darius","Assourbanipal"],"2 Rois 25, verset 9."],
+  ["M","Quel roi de Juda fut emmené à Babylone à l'âge de 18 ans ?","Joachin",["Sédécias","Josias","Amon"],"2 Rois 24, verset 8."],
+  ["M","Quel âge avait Sédécias quand il devint roi de Juda ?","21 ans",["18 ans","25 ans","30 ans"],"2 Rois 24, verset 18."],
+  ["M","À quel âge Josias commença-t-il à régner ?","8 ans",["12 ans","18 ans","25 ans"],"2 Rois 22, verset 1."],
+  ["M","Quel roi de Juda était le fils de Manassé ?","Amon",["Josias","Joachin","Achaz"],"2 Rois 21, verset 19."],
+  ["D","Combien d'années Ézéchias régna-t-il sur Juda ?","29 ans",["16 ans","52 ans","55 ans"],"2 Rois 18, verset 2."],
+  ["D","Combien d'années Félix retint-il Paul en prison ?","Deux ans",["Trois ans","Six mois","Un an"],"Actes 24, verset 27."],
+  ["M","Quelle fête Pierre était-il en train de célébrer quand il fut emprisonné par Hérode ?","La Pâque",["La Pentecôte","Pourim","Souccot"],"Actes 12, versets 3 et 4."],
+  ["D","Combien de soldats gardaient Pierre en prison ?","16 soldats",["4 soldats","8 soldats","12 soldats"],"Actes 12, verset 4."],
+  ["M","Comment s'appelle la fête juive de la Pentecôte en hébreu ?","Chavouot",["Pourim","Souccot","Hanoucca"],"Lévitique 23, versets 15 à 21."],
+  ["D","Dans quel chapitre de Matthieu se trouve la prière du Notre Père ?","Chapitre 6",["Chapitre 5","Chapitre 12","Chapitre 18"],"Matthieu 6, versets 9 à 13."],
+  ["F","Dans quel évangile Jésus dit-il « Tout est accompli » sur la croix ?","Jean",["Matthieu","Marc","Luc"],"Jean 19, verset 30."],
+  ["M","Dans quel évangile Jésus se présente-t-il comme le bon berger ?","Jean",["Matthieu","Luc","Marc"],"Jean 10, versets 11 à 16."],
+  ["M","Dans quelle ville se trouve la piscine de Siloé où un aveugle recouvra la vue ?","Jérusalem",["Béthanie","Capharnaüm","Nazareth"],"Jean 9, verset 7."],
+  ["D","Combien d'années dura la construction du palais de Salomon ?","13 ans",["7 ans","20 ans","3 ans"],"1 Rois 7, verset 1."],
+  ["M","Quel fils de Jacob fut l'ancêtre de Moïse ?","Lévi",["Juda","Siméon","Benjamin"],"Exode 2, verset 1."],
+  ["M","Combien de fils Jessé avait-il ?","8",["7","10","12"],"1 Samuel 16, versets 10 et 11."],
+  ["F","Quel fils de Jessé fut choisi comme roi alors qu'il était le plus jeune ?","David",["Éliab","Abinadab","Chamma"],"1 Samuel 16, versets 11 et 12."],
+  ["F","Devinette : Dieu me demanda de construire une grande arche en bois, car il allait faire tomber la pluie pendant quarante jours. J'y fis entrer ma famille et des couples d'animaux. Qui suis-je ?","Noé",["Abraham","Moïse","Jonas"],"Genèse 6 à 8."],
+  ["F","Devinette : Dieu me dit de quitter mon pays et la maison de mon père pour aller vers un pays qu'il me montrerait. Qui suis-je ?","Abraham",["Noé","Isaac","Jacob"],"Genèse 12, verset 1."],
+  ["F","Devinette : Ma mère me cacha dans un panier de roseaux sur le Nil. La fille du pharaon me recueillit et m'éleva au palais. Qui suis-je ?","Moïse",["Aaron","Josué","Joseph"],"Exode 2, versets 1 à 10."],
+  ["F","Devinette : Dieu m'ordonna d'aller à Ninive, mais je pris un bateau dans l'autre sens. Une grande baleine m'avala. Qui suis-je ?","Jonas",["Élie","Daniel","Samuel"],"Jonas 1, versets 1 à 3 et 17."],
+  ["F","Devinette : Je fus jeté dans la fosse aux lions parce que je continuais à prier mon Dieu. Il envoya son ange et les lions ne me firent aucun mal. Qui suis-je ?","Daniel",["Ézéchiel","Jérémie","Élisée"],"Daniel 6."],
+  ["M","Devinette : Mes frères me jetèrent dans une citerne, puis me vendirent à des marchands. Devenu le second du pharaon, je sauvai l'Égypte de la famine. Qui suis-je ?","Joseph",["Benjamin","Ruben","Siméon"],"Genèse 37 et 41."],
+  ["F","Devinette : Mes cheveux n'avaient jamais été coupés. Une femme nommée Dalila découvrit mon secret et je perdis ma force. Qui suis-je ?","Samson",["Gédéon","Josué","Jephté"],"Juges 16, versets 17 à 19."],
+  ["F","Devinette : Je demandai un signe avec une toison : d'abord mouillée alors que le sol était sec, puis sèche alors que le sol était mouillé. Qui suis-je ?","Gédéon",["Barak","Samson","Otniel"],"Juges 6, versets 36 à 40."],
+  ["F","Devinette : Je n'étais qu'un berger. Armé d'une fronde et de cinq pierres, j'abattis un géant. Qui suis-je ?","David",["Saül","Jonathan","Jessé"],"1 Samuel 17."],
+  ["F","Devinette : Je fus enlevé au ciel dans un char de feu tiré par des chevaux de feu. Qui suis-je ?","Élie",["Élisée","Énoch","Jérémie"],"2 Rois 2, verset 11."],
+  ["F","Devinette : Je suivis ma belle-mère jusqu'à Bethléem et je glanai dans les champs de Booz. Qui suis-je ?","Ruth",["Esther","Déborah","Anne"],"Ruth 1 et 2."],
+  ["D","Devinette : Devenue reine de Perse, je risquai ma vie pour sauver mon peuple. Je dis : « Si je péris, je péris. » Qui suis-je ?","Esther",["Ruth","Judith","Marie"],"Esther 4, verset 16."],
+  ["D","Devinette : Au gué du Yabboq, j'ai lutté toute une nuit contre un homme, et j'ai reçu un nouveau nom : Israël. Qui suis-je ?","Jacob",["Ésaü","Isaac","Laban"],"Genèse 32, versets 25 à 29."],
+  ["F","Devinette : Affamé, je vendis mon droit d'aînesse pour un plat de lentilles. Qui suis-je ?","Ésaü",["Jacob","Ruben","Juda"],"Genèse 25, versets 29 à 34."],
+  ["F","Devinette : Deux femmes se disputaient un enfant. Je proposai de le couper en deux, et la vraie mère préféra le céder. Qui suis-je ?","Salomon",["David","Absalom","Roboam"],"1 Rois 3, versets 16 à 28."],
+  ["M","Devinette : Je demandai à mon maître Élie une double portion de son esprit, et je le vis monter au ciel. Qui suis-je ?","Élisée",["Nathan","Gad","Samuel"],"2 Rois 2, versets 9 à 12."],
+  ["M","Devinette : J'étais une femme dont sept démons avaient été chassés par Jésus. Je fus parmi les premières à voir le tombeau vide. Qui suis-je ?","Marie-Madeleine",["Marthe","Salomé","Jeanne"],"Luc 8, verset 2 ; Jean 20, versets 1 à 18."],
+  ["M","Devinette : Petit de taille, je grimpai dans un sycomore pour voir Jésus passer. Il m'invita à descendre et à le recevoir chez moi. Qui suis-je ?","Zachée",["Bartimée","Nathanaël","Barthélemy"],"Luc 19, versets 1 à 10."],
+  ["M","Devinette : Je ne croirai que si je vois la marque des clous dans ses mains et que je mets mon doigt dedans. Qui suis-je ?","Thomas",["Pierre","Philippe","Jacques"],"Jean 20, versets 24 à 29."],
+  ["M","Devinette : Je marchai sur l'eau vers Jésus, puis j'eus peur, je commençai à couler et il me saisit la main. Qui suis-je ?","Pierre",["Jean","André","Jacques"],"Matthieu 14, versets 28 à 31."],
+  ["M","Devinette : Je restai quatre jours dans le tombeau. Jésus m'appela dehors, et je sortis enveloppé de bandelettes. Qui suis-je ?","Lazare",["Nicodème","Simon","Matthias"],"Jean 11, versets 38 à 44."],
+  ["D","Devinette : Pharisien et notable, je vins de nuit voir Jésus. Il me dit qu'il faut naître de nouveau. Qui suis-je ?","Nicodème",["Lazare","Joseph d'Arimathie","Barnabé"],"Jean 3, versets 1 à 8."],
+  ["M","Devinette : Sur le chemin de Damas, une lumière venue du ciel me jeta à terre et j'entendis une voix. Qui suis-je ?","Paul",["Barnabé","Silas","Étienne"],"Actes 9, versets 1 à 9."],
+  ["D","Devinette : Mon ânesse me parla pour me retenir, car un ange se tenait sur le chemin avec une épée. Qui suis-je ?","Balaam",["Balak","Josué","Caleb"],"Nombres 22, versets 21 à 33."],
+  ["D","Devinette : Lépreux syrien, je me baignai sept fois dans le Jourdain sur la parole du prophète, et je fus guéri. Qui suis-je ?","Naaman",["Hazaël","Ben-Hadad","Benaya"],"2 Rois 5, versets 1 à 14."],
+  ["F","Devinette : Au son des trompettes, les murs de ma ville tombèrent. Qui suis-je ?","Josué",["Caleb","Moïse","Aaron"],"Josué 6, versets 20."],
+  ["D","Devinette : Juge et prophétesse, je rendais la justice sous un palmier entre Rama et Béthel. Qui suis-je ?","Débora",["Ruth","Anne","Jaël"],"Juges 4, versets 4 et 5."],
+  ["D","Devinette : J'enfonçai un piquet dans la tempe d'un général ennemi pendant qu'il dormait chez moi. Qui suis-je ?","Jaël",["Débora","Abigaïl","Rahab"],"Juges 4, versets 17 à 21."],
+  ["D","Devinette : J'ai caché des espions dans ma maison à Jéricho, et ma fenêtre leur servit de sortie. Qui suis-je ?","Rahab",["Ruth","Tamar","Jaël"],"Josué 2, versets 1 à 21."],
+  ["F","Devinette : Mon frère me tua dans un champ. Je fus le premier homme à mourir. Qui suis-je ?","Abel",["Caïn","Seth","Énos"],"Genèse 4, versets 1 à 8."],
+  ["D","Devinette : Servante égyptienne, je m'enfuis dans le désert. Dieu me vit près d'une source et me parla. Qui suis-je ?","Agar",["Sara","Rébecca","Ruth"],"Genèse 16, versets 6 à 14."],
+  ["M","Devinette : Âgée de quatre-vingt-dix ans, je ris quand on m'annonça que j'aurais un fils. Qui suis-je ?","Sara",["Rébecca","Rachel","Léa"],"Genèse 18, versets 9 à 15."],
+  ["M","Devinette : J'ai donné à boire aux dix chameaux du serviteur d'Abraham, au puits, et je suis devenue l'épouse d'Isaac. Qui suis-je ?","Rébecca",["Léa","Sara","Rachel"],"Genèse 24, versets 15 à 20 et 67."],
+  ["M","Devinette : Stérile, je priai au temple et je demandai un fils. Je le donnai ensuite au Seigneur. Qui suis-je ?","Anne",["Peninna","Élisabeth","Marie"],"1 Samuel 1, versets 9 à 28."],
+  ["M","Devinette : Enfant, j'entendis une voix la nuit dans le temple qui m'appelait par mon nom. Qui suis-je ?","Samuel",["Nathan","Jonas","Joas"],"1 Samuel 3, versets 1 à 10."],
+  ["F","Devinette : Géant de Gath, je défiai l'armée d'Israël pendant quarante jours. Qui suis-je ?","Goliath",["Og","Holopherne","Nabal"],"1 Samuel 17, versets 4 et 16."],
+  ["M","Devinette : Pendant que ma sœur Marie écoutait Jésus assise à ses pieds, je m'agitais à servir. Qui suis-je ?","Marthe",["Marie","Salomé","Anne"],"Luc 10, versets 38 à 42."],
+  ["M","Devinette : Je vivais dans le désert, je portais un vêtement de poil de chameau et je mangeais des sauterelles et du miel sauvage. Qui suis-je ?","Jean-Baptiste",["Élie","Jacques","Jean l'évangéliste"],"Matthieu 3, versets 1 à 4."],
+  ["F","Complétez le verset : « L'Éternel est mon berger : ... »","je ne manquerai de rien",["je ne craindrai aucun mal","je ne serai jamais seul","il me conduira toujours"],"Psaume 23, verset 1."],
+  ["F","Dans quel livre de la Bible se trouve le verset « Au commencement, Dieu créa les cieux et la terre » ?","La Genèse",["L'Exode","Jean","Les Psaumes"],"Genèse 1, verset 1."],
+  ["F","Complétez le verset : « Car Dieu a tant aimé le monde qu'il a donné ... »","son Fils unique",["son Esprit","ses prophètes","son peuple"],"Jean 3, verset 16."],
+  ["F","Complétez le verset : « Je suis le chemin, la vérité et ... »","la vie",["la lumière","le salut","la résurrection"],"Jean 14, verset 6."],
+  ["F","Complétez le verset : « Heureux les pacifiques, car ... »","ils seront appelés fils de Dieu",["ils hériteront la terre","ils verront Dieu","ils seront consolés"],"Matthieu 5, verset 9."],
+  ["F","Complétez le verset : « Ma grâce te suffit, car ma puissance ... dans la faiblesse »","s'accomplit",["se révèle","se déploie","se manifeste"],"2 Corinthiens 12, verset 9."],
+  ["F","Complétez le verset : « Je puis tout par celui qui ... »","me fortifie",["me guide","me console","me protège"],"Philippiens 4, verset 13."],
+  ["F","Complétez le verset : « Ta parole est une lampe à mes pieds et ... »","une lumière sur mon sentier",["une source sur ma route","un guide pour mes pas","un feu dans la nuit"],"Psaume 119, verset 105."],
+  ["F","Complétez le verset : « Confie-toi en l'Éternel de tout ton cœur, et ... »","ne t'appuie pas sur ta sagesse",["ne doute jamais","il t'exaucera toujours","ne crains pas les hommes"],"Proverbes 3, verset 5."],
+  ["F","Complétez le verset : « Sois fort et courageux, ne t'effraie pas, car ... »","l'Éternel, ton Dieu, est avec toi partout où tu iras",["il te relèvera de tes chutes","il combattra pour toi chaque jour","il te guérira de tes blessures"],"Josué 1, verset 9."],
+  ["F","Complétez le verset : « Dieu est ... »","amour",["lumière","sagesse","justice"],"1 Jean 4, verset 8. « Dieu est lumière » se lit en 1 Jean 1, verset 5."],
+  ["F","Complétez le verset : « Venez à moi, vous tous qui êtes fatigués et chargés, et ... »","je vous donnerai du repos",["je vous donnerai la joie","je vous donnerai la paix","je vous donnerai la force"],"Matthieu 11, verset 28."],
+  ["F","Complétez le verset : « Aimez-vous les uns les autres, comme je vous ai ... »","aimés",["instruits","bénis","pardonnés"],"Jean 13, verset 34."],
+  ["M","Complétez le verset : « Le juste vivra par ... »","sa foi",["sa justice","son travail","sa parole"],"Habacuc 2, verset 4."],
+  ["M","Complétez le verset : « Car rien n'est ... à Dieu »","impossible",["difficile","caché","perdu"],"Luc 1, verset 37."],
+  ["M","Complétez le verset : « Car là où deux ou trois sont assemblés en mon nom, ... »","je suis au milieu d'eux",["je suis dans leur cœur","je les guide","j'écoute leur prière"],"Matthieu 18, verset 20."],
+  ["M","Complétez le verset : « Le Seigneur est près de ceux qui ont ... »","le cœur brisé",["l'esprit troublé","le corps fatigué","la foi faible"],"Psaume 34, verset 19."],
+  ["M","Complétez le verset : « Dans la maison de mon Père, il y a ... »","plusieurs demeures",["beaucoup de trésors","des chambres dorées","une grande salle"],"Jean 14, verset 2."],
+  ["M","Complétez le verset : « Vous êtes le sel de la terre ... »","mais si le sel perd sa saveur, avec quoi la salera-t-on ?",["mais la lumière éclaire tous les hommes","mais le levain fait lever la pâte","mais le trésor est caché dans un champ"],"Matthieu 5, verset 13."],
+  ["M","Complétez le verset : « Heureux ceux qui ont faim et soif de justice, car ils seront ... »","rassasiés",["consolés","exaltés","couronnés"],"Matthieu 5, verset 6."],
+  ["M","Complétez le verset : « Heureux les doux, car ils ... la terre »","hériteront",["posséderont","gouverneront","habiteront"],"Matthieu 5, verset 5."],
+  ["M","Complétez le verset : « Le Seigneur est mon rocher, ma forteresse et mon ... »","libérateur",["berger","roi","juge"],"2 Samuel 22, verset 2."],
+  ["M","Complétez le verset : « L'Éternel est ma lumière et mon salut : de qui ... ? »","aurais-je crainte",["aurais-je honte","aurais-je besoin","attendrais-je secours"],"Psaume 27, verset 1."],
+  ["M","Complétez le verset : « Célébrez l'Éternel, car il est bon, car sa ... dure à toujours »","bonté",["gloire","force","sagesse"],"Psaume 136, verset 1."],
+  ["D","Complétez le verset : « Dans le monde vous aurez de la tribulation ; mais ayez confiance, j'ai ... le monde »","vaincu",["quitté","trompé","rejeté"],"Jean 16, verset 33."],
+  ["D","Complétez le verset : « Celui qui persévérera jusqu'à la fin ... »","sera sauvé",["recevra la couronne","verra Dieu","sera exaucé"],"Matthieu 24, verset 13."],
+  ["D","Complétez le verset : « Je suis le bon berger ; le bon berger donne ... pour ses brebis »","sa vie",["son pain","sa force","son troupeau"],"Jean 10, verset 11."],
+  ["D","Complétez le verset : « Que votre lumière luise devant les hommes, afin qu'ils voient ... »","vos bonnes œuvres",["votre foi","votre joie","votre amour"],"Matthieu 5, verset 16."],
+  ["D","Complétez le verset : « Le salaire du péché, c'est la mort ; mais le don gratuit de Dieu, c'est ... »","la vie éternelle",["la paix","la gloire","la joie"],"Romains 6, verset 23."],
+  ["D","Complétez le verset : « Ne sois pas effrayé, petit troupeau, car ... vous donner le royaume »","il a plu à votre Père de",["il est fidèle pour","il vous a promis de","il attend de"],"Luc 12, verset 32."],
+  ["D","Complétez le verset : « Je suis le pain de vie : celui qui vient à moi n'aura jamais ... »","faim",["soif","peur","besoin"],"Jean 6, verset 35."],
+  ["F","Complétez le verset : « Dieu est pour nous un refuge et ... »","un appui",["une forteresse","un bouclier","une tour"],"Psaume 46, verset 2."],
+  ["F","Complétez le verset : « Je lève les yeux vers les montagnes : d'où ... ? »","viendra mon secours",["viendra la paix","viendra la force","viendra ma joie"],"Psaume 121, verset 1."],
+  ["F","Complétez le verset : « C'est ici la journée que l'Éternel a faite : ... »","réjouissons-nous et soyons dans l'allégresse",["prions et jeûnons","travaillons sans relâche","parlons et écoutons"],"Psaume 118, verset 24."],
+  ["F","Complétez le verset : « Bénis l'Éternel, mon âme, et que tout ce qui est en moi ... »","bénisse son saint nom",["loue ses œuvres","chante sa gloire","glorifie son trône"],"Psaume 103, verset 1."],
+  ["F","Complétez le verset : « Fais de l'Éternel tes délices, et il ... »","t'accordera ce que ton cœur désire",["t'enverra un ange","te rendra riche","te donnera la sagesse"],"Psaume 37, verset 4."],
+  ["F","Complétez le verset : « Enseigne-nous à compter nos jours, afin que ... »","nous arrivions à la sagesse du cœur",["nous vivions dans la joie","nous soyons toujours fidèles","nous connaissions le temps"],"Psaume 90, verset 12."],
+  ["F","Complétez le verset : « Car il donnera à ses anges un ordre à ton sujet, de te ... »","garder dans toutes tes voies",["conduire vers la lumière","protéger de la pluie","défendre au combat"],"Psaume 91, verset 11."],
+  ["F","Complétez le verset : « Car l'Éternel Dieu est un soleil et ... »","un bouclier",["une lampe","une source","une forteresse"],"Psaume 84, verset 12."],
+  ["F","Complétez le verset : « Remets ton sort à l'Éternel, et il ... »","te soutiendra",["te guidera","te libérera","te couronnera"],"Psaume 55, verset 23."],
+  ["F","Complétez le verset : « Cherchez premièrement le royaume de Dieu et sa justice, et ... »","toutes ces choses vous seront données par-dessus",["vous recevrez la paix","vos prières seront exaucées","vous verrez le ciel"],"Matthieu 6, verset 33."],
+  ["F","Complétez le verset : « À chaque jour suffit ... »","sa peine",["son travail","sa joie","son pain"],"Matthieu 6, verset 34."],
+  ["F","Complétez le verset : « Car là où est ton trésor, ... »","là aussi sera ton cœur",["là sera ta vie","là sera ta demeure","là seront tes pensées"],"Matthieu 6, verset 21."],
+  ["F","Complétez le verset : « Demandez, et il vous sera donné ; cherchez, et ... »","vous trouverez",["vous serez guéris","vous serez comblés","vous serez entendus"],"Matthieu 7, verset 7."],
+  ["F","Quel principe Jésus résume-t-il dans Matthieu 7, verset 12 : « Tout ce que vous voulez que les hommes fassent pour vous... » ?","Faire aux autres ce que l'on voudrait qu'ils nous fassent",["Aimer ses ennemis","Honorer son père et sa mère","Ne jamais jurer"],"Matthieu 7, verset 12."],
+  ["F","Complétez le verset : « Tu aimeras le Seigneur ton Dieu de tout ton cœur, de toute ton âme et de ... »","toute ta pensée",["tout ton courage","toute ta sagesse","tout ton esprit"],"Matthieu 22, verset 37."],
+  ["F","Complétez le verset : « Et voici, je suis avec vous tous les jours, ... »","jusqu'à la fin du monde",["jusqu'au jugement","jusqu'à la résurrection","jusqu'à votre mort"],"Matthieu 28, verset 20."],
+  ["F","Qui déclare : « Je suis la lumière du monde » ?","Jésus",["Jean-Baptiste","Moïse","Élie"],"Jean 8, verset 12."],
+  ["F","Complétez le verset : « Vous connaîtrez la vérité, et la vérité ... »","vous affranchira",["vous guérira","vous éclairera","vous consolera"],"Jean 8, verset 32."],
+  ["F","Complétez le verset : « Je suis la résurrection et ... »","la vie",["la lumière","la paix","le salut"],"Jean 11, verset 25."],
+  ["F","Complétez le verset : « Je suis le cep, ... »","vous êtes les sarments",["vous êtes les feuilles","vous êtes les racines","vous êtes les fruits"],"Jean 15, verset 5."],
+  ["F","Complétez le verset : « Il n'y a pas de plus grand amour que de ... pour ses amis »","donner sa vie",["donner son argent","pardonner une offense","partager son pain"],"Jean 15, verset 13."],
+  ["F","Qui prononçe : « Il faut qu'il croisse, et que je diminue » ?","Jean-Baptiste",["Pierre","Paul","Élie"],"Jean 3, verset 30."],
+  ["F","Complétez le verset : « Au commencement était la Parole, et la Parole était ... »","avec Dieu",["dans la lumière","dans le temple","dans le monde"],"Jean 1, verset 1."],
+  ["F","Complétez le verset : « La Parole a été faite chair et ... »","elle a habité parmi nous",["elle a quitté le ciel","elle a parlé au peuple","elle a sauvé le monde"],"Jean 1, verset 14."],
+  ["F","Complétez le verset : « Nous savons que toutes choses concourent ... »","au bien de ceux qui aiment Dieu",["à la gloire de Dieu","à la paix du monde","à la justice"],"Romains 8, verset 28."],
+  ["F","Complétez le verset : « Ne vous conformez pas au siècle présent, mais soyez transformés par ... »","le renouvellement de l'intelligence",["la prière constante","le repentir sincère","la crainte de Dieu"],"Romains 12, verset 2."],
+  ["F","Complétez le verset : « Ne sois pas vaincu par le mal, mais ... »","vaincs le mal par le bien",["fuis le mal par la prière","oublie le mal par le silence","rends le mal par la sagesse"],"Romains 12, verset 21."],
+  ["F","Quand Christ est-il mort pour nous, selon Romains 5, verset 8 ?","Quand nous étions encore pécheurs",["Après notre conversion","Avant la création","À la fin des temps"],"Romains 5, verset 8."],
+  ["F","Complétez le verset : « Si tu confesses de ta bouche le Seigneur Jésus, et si tu crois ... »","que Dieu l'a ressuscité des morts",["que Dieu t'a choisi","que le Christ est revenu","qu'il est fils de Joseph"],"Romains 10, verset 9."],
+  ["F","Complétez le verset : « Tous ont péché et sont privés de ... »","la gloire de Dieu",["la paix de Dieu","la grâce de Dieu","la sagesse de Dieu"],"Romains 3, verset 23."],
+  ["F","Complétez le verset : « Car c'est par la grâce que vous êtes sauvés, par le moyen de ... »","la foi",["la prière","la repentance","la justice"],"Éphésiens 2, verset 8."],
+  ["F","Complétez le verset : « Fortifiez-vous dans le Seigneur et par ... »","sa force toute-puissante",["sa parole vivante","sa sagesse infinie","sa grâce éternelle"],"Éphésiens 6, verset 10."],
+  ["F","Quelle attitude Paul demande-t-il aux Éphésiens envers les autres ?","Étre bons, compatissants et se pardonner mutuellement",["Garder ses distances","Juger les fautes","Rester silencieux"],"Éphésiens 4, verset 32."],
+  ["F","Complétez le verset : « Quoi que vous fassiez, faites-le de bon cœur, ... »","comme pour le Seigneur",["comme pour votre père","comme pour la gloire","comme pour le roi"],"Colossiens 3, verset 23."],
+  ["F","Quelle vertu n'est pas listée parmi les qualités de Colossiens 3, verset 12 ?","L'orgueil",["La douceur","La patience","L'humilité"],"Colossiens 3, verset 12 : on se revêt de tendre compassion, de bonté, d'humilité, de douceur et de patience."],
+  ["F","Complétez le verset : « Que chacun, avec humilité, considère les autres comme étant ... »","au-dessus de lui-même",["plus sages que lui","plus riches que lui","plus pauvres que lui"],"Philippiens 2, verset 3."],
+  ["F","Complétez le verset : « Ne vous inquiétez de rien ; mais, en toute chose, faites connaître vos besoins à Dieu par ... »","des prières et des supplications",["des jeûnes","des offrandes","des cantiques"],"Philippiens 4, verset 6."],
+  ["F","Complétez le verset : « La paix de Dieu, qui surpasse toute intelligence, gardera ... »","vos cœurs et vos pensées",["votre foi et votre espérance","vos corps et vos âmes","vos familles et vos biens"],"Philippiens 4, verset 7."],
+  ["M","Quelle est la plus grande des trois vertus : la foi, l'espérance et ... ?","la charité",["la prière","la sagesse","la joie"],"1 Corinthiens 13, verset 13."],
+  ["M","Complétez le verset : « Dieu est fidèle, et il ne permettra pas que vous soyez tentés au-delà de ... »","vos forces",["votre foi","votre sagesse","votre patience"],"1 Corinthiens 10, verset 13."],
+  ["M","Complétez le verset : « Que tout ce que vous faites se fasse ... »","avec charité",["avec prudence","avec fidélité","avec ferveur"],"1 Corinthiens 16, verset 14."],
+  ["M","Complétez le verset : « Toute Écriture est inspirée de Dieu et utile pour ... »","enseigner",["consoler","juger","prophétiser"],"2 Timothée 3, verset 16."],
+  ["M","Complétez le verset : « Car Dieu ne nous a pas donné un esprit de timidité, mais un esprit de ... »","force, d'amour et de sagesse",["richesse, de joie et de paix","prière, de jeûne et de louange","crainte, de respect et de patience"],"2 Timothée 1, verset 7."],
+  ["M","Complétez le verset : « Or, sans la foi, il est impossible de ... »","lui plaire",["le connaître","le prier","le servir"],"Hébreux 11, verset 6."],
+  ["M","Complétez le verset : « La parole de Dieu est vivante et efficace, plus tranchante qu'une ... »","épée à deux tranchants",["lance à deux pointes","flèche aiguë","hache de bronze"],"Hébreux 4, verset 12."],
+  ["M","Complétez le verset : « Jésus-Christ est le même hier, aujourd'hui et ... »","éternellement",["dans le ciel","sur la terre","au jour du jugement"],"Hébreux 13, verset 8."],
+  ["M","Complétez le verset : « Si quelqu'un manque de sagesse, qu'il la demande à Dieu, qui donne à tous ... »","simplement et sans reproche",["avec largesse et joie","avec abondance et faveur","avec mesure et réserve"],"Jacques 1, verset 5."],
+  ["M","Complétez le verset : « Que chacun soit prompt à écouter, lent à parler, ... »","lent à se mettre en colère",["lent à écouter","prompt à juger","prompt à contredire"],"Jacques 1, verset 19."],
+  ["M","Complétez le verset : « La foi, si elle n'a pas les œuvres, ... »","est morte en elle-même",["est inutile pour le ciel","est remplie de paroles","est un rêve passager"],"Jacques 2, verset 17."],
+  ["M","Complétez le verset : « Déchargez-vous sur lui de tous vos soucis, car ... »","lui-même prend soin de vous",["il vous donnera la force","il vous rendra la santé","il vous ouvrira le ciel"],"1 Pierre 5, verset 7."],
+  ["M","Quel animal est comparé au diable dans 1 Pierre 5, verset 8 ?","Un lion rugissant",["Un serpent sifflant","Un loup affamé","Un aigle en vol"],"1 Pierre 5, verset 8."],
+  ["M","Complétez le verset : « Si nous confessons nos péchés, il est fidèle et juste pour ... »","nous les pardonner",["nous les effacer","nous les oublier","nous les juger"],"1 Jean 1, verset 9."],
+  ["M","Complétez le verset : « Voyez quel grand amour le Père nous a donné : que nous soyons ... »","appelés enfants de Dieu",["appelés serviteurs du roi","appelés disciples de Moïse","appelés témoins de la paix"],"1 Jean 3, verset 1."],
+  ["M","Complétez le verset : « Il n'y a point de crainte dans l'amour ; mais l'amour parfait ... »","bannit la crainte",["chasse la honte","guérit la peur","supprime le doute"],"1 Jean 4, verset 18."],
+  ["M","Qu'est-ce qui ne sera plus dans la Jérusalem nouvelle, selon Apocalypse 21, verset 4 ?","La mort",["Le temple","La mer","Le soleil"],"Apocalypse 21, verset 4."],
+  ["M","Complétez le verset : « Voici, je me tiens à la porte et ... »","je frappe",["j'appelle","j'entre","je crie"],"Apocalypse 3, verset 20."],
+  ["M","Complétez le verset : « Sois fidèle jusqu'à la mort, et je te donnerai ... »","la couronne de vie",["le trône de gloire","la palme de victoire","l'anneau d'or"],"Apocalypse 2, verset 10."],
+  ["M","Quelles lettres grecques Jésus utilise-t-il pour se désigner dans Apocalypse 22, verset 13 ?","Alpha et Oméga",["Bêta et Gamma","Delta et Epsilon","Thêta et Oméga"],"Apocalypse 22, verset 13."],
+  ["M","Complétez le verset : « Les cieux racontent la gloire de Dieu, et l'étendue ... »","annonce l'œuvre de ses mains",["chante la louange de ses anges","proclame sa justice éternelle","révèle sa puissance"],"Psaume 19, verset 2."],
+  ["M","Complétez le verset : « Il guérit ceux qui ont le cœur brisé, et ... »","il bande leurs plaies",["il console leurs enfants","il rend la vue","il essuie leurs larmes"],"Psaume 147, verset 3."],
+  ["M","Complétez le verset : « L'Éternel est près de tous ceux qui l'invoquent, ... »","de tous ceux qui l'invoquent en vérité",["de ceux qui sont riches","de ceux qui sont forts","de ceux qui jeûnent"],"Psaume 145, verset 18."],
+  ["M","Complétez le verset : « Rends-moi la joie de ton salut, et qu'un esprit de ... me soutienne »","générosité",["crainte","vérité","sagesse"],"Psaume 51, verset 12."],
+  ["M","Complétez le verset : « Lui seul est mon rocher et mon salut, ma haute retraite : ... »","je ne serai pas beaucoup ébranlé",["je ne tomberai jamais","je ne craindrai pas la nuit","je n'aurai jamais faim"],"Psaume 62, verset 2."],
+  ["M","Complétez le verset : « Tu me feras connaître le sentier de la vie ; devant ta face ... »","il y a abondance de joie",["il y a la paix éternelle","il y a le repos parfait","il y a une lumière pure"],"Psaume 16, verset 11."],
+  ["M","Complétez le verset : « Instruis l'enfant selon la voie qu'il doit suivre : quand il sera vieux, ... »","il ne s'en détournera pas",["il comprendra le monde","il sera sage","il honorera son père"],"Proverbes 22, verset 6."],
+  ["M","Complétez le verset : « L'orgueil précède ... »","la ruine",["la richesse","la gloire","la colère"],"Proverbes 16, verset 18."],
+  ["M","Complétez le verset : « Une réponse douce ... »","calme la fureur",["apaise les pleurs","réjouit le cœur","rassure la foule"],"Proverbes 15, verset 1."],
+  ["M","Complétez le verset : « En tout temps, celui qui aime est un ami ; et dans le malheur ... »","il se montre un frère",["il donne son pain","il reste à l'écart","il prie pour lui"],"Proverbes 17, verset 17."],
+  ["M","Complétez le verset : « Le fer aiguise le fer, et un homme ... »","aiguise un autre homme",["console un autre homme","instruit un autre homme","guide un autre homme"],"Proverbes 27, verset 17."],
+  ["M","Complétez le verset : « Garde ton cœur plus que toute autre chose, car ... »","de lui viennent les sources de la vie",["il est fragile et trompeur","il chante la gloire","il dirige le corps"],"Proverbes 4, verset 23."],
+  ["M","Complétez le verset : « Il y a un temps pour tout, et ... »","un temps pour toute chose sous les cieux",["un lieu pour chaque homme","une saison pour chaque peuple","une heure pour chaque prière"],"Ecclésiaste 3, verset 1."],
+  ["M","Complétez le verset : « Souviens-toi de ton Créateur dans les jours de ... »","ta jeunesse",["ta vieillesse","ta prospérité","ta maturité"],"Ecclésiaste 12, verset 1."],
+  ["M","Complétez le verset : « Ceux qui se confient en l'Éternel renouvellent leur force ; ils ... comme les aigles »","prennent le vol",["montent sur les hauteurs","volent sur les eaux","planent sur les vents"],"Ésaïe 40, verset 31."],
+  ["M","Complétez le verset : « Ne crains rien, car je suis avec toi ; ne promène pas des regards inquiets, car ... »","je suis ton Dieu",["je suis ton roi","je suis ton juge","je suis ton père"],"Ésaïe 41, verset 10."],
+  ["M","Complétez le verset : « Car je connais les projets que j'ai formés sur vous, dit l'Éternel, projets de paix et non de malheur, pour vous donner ... »","un avenir et de l'espérance",["une terre et une maison","une joie et un repos","une richesse et un nom"],"Jérémie 29, verset 11."],
+  ["M","Complétez le verset : « Invoque-moi, et je te répondrai, et je t'annoncerai ... »","de grandes choses et des choses inaccessibles",["des paroles de vie","des secrets cachés","des prophéties nouvelles"],"Jérémie 33, verset 3."],
+  ["M","Complétez le verset : « Les bontés de l'Éternel ne sont pas épuisées ... ; elles se renouvellent ... »","chaque matin",["chaque semaine","chaque année","chaque soir"],"Lamentations 3, versets 22 et 23."],
+  ["M","Complétez le verset : « Pratiquer la justice, aimer la miséricorde, ... »","marcher humblement avec ton Dieu",["craindre le roi","honorer le temple","jeûner chaque mois"],"Michée 6, verset 8."],
+  ["M","Complétez le verset : « Car c'est la miséricorde que je désire, et ... »","non les sacrifices",["et non la gloire","et non la guerre","et non les richesses"],"Osée 6, verset 6."],
+  ["M","Complétez le verset : « L'Éternel, ton Dieu, est au milieu de toi, il est un héros qui sauve ; il se réjouit ... »","avec allégresse à cause de toi",["avec toute la terre","au son des cymbales","avec les anges"],"Sophonie 3, verset 17."],
+  ["M","Complétez le verset : « Entrez dans ses portes avec des louanges, dans ses parvis ... »","avec des cantiques",["avec des offrandes","avec des prières","avec des flûtes"],"Psaume 100, verset 4."],
+  ["M","À quoi est comparé l'homme qui médite la loi de l'Éternel, dans Psaume 1 ?","À un arbre planté près des courants d'eaux",["À une colline","À un fleuve","À un chêne isolé"],"Psaume 1, verset 3."],
+  ["M","Complétez le verset : « Comme une biche soupire après les courants d'eau, ainsi ... »","mon âme soupire après toi, ô Dieu",["mon cœur bat pour toi","mon esprit cherche ta face","mon corps attend ta loi"],"Psaume 42, verset 1."],
+  ["M","Complétez le verset : « Je serre ta parole dans mon cœur, afin ... »","de ne pas pécher contre toi",["de ne jamais l'oublier","de la transmettre à mes fils","de la chanter chaque jour"],"Psaume 119, verset 11."],
+  ["M","Complétez le verset : « Après le feu, ... »","un bruit doux et léger",["une pluie abondante","une voix de tonnerre","un cri de guerre"],"1 Rois 19, verset 12."],
+  ["M","Complétez le verset : « Dieu créa l'homme à son image ; il le créa à l'image de Dieu, ... »","il créa l'homme et la femme",["il leur donna un nom","il les plaça dans un jardin","il les envoya au monde"],"Genèse 1, verset 27."],
+  ["M","Complétez le verset : « C'est pourquoi l'homme quittera son père et sa mère, et il s'attachera à sa femme, et ... »","ils deviendront une seule chair",["ils auront beaucoup d'enfants","ils partageront tous leurs biens","ils vivront près du jardin"],"Genèse 2, verset 24."],
+  ["M","Qui parle à Jacob, en songe, en lui disant : « Voici, je suis avec toi ; je te garderai partout où tu iras » ?","L'Éternel",["Un ange","Isaac","Moïse"],"Genèse 28, verset 15."],
+  ["M","Complétez le verset : « L'Éternel combattra pour vous, et vous, ... »","vous garderez le silence",["vous lèverez les mains","vous chanterez victoire","vous marcherez en avant"],"Exode 14, verset 14."],
+  ["M","Complétez le verset : « Tu n'auras pas d'autres dieux ... »","devant ma face",["avant le sabbat","dans ton cœur","parmi tes frères"],"Exode 20, verset 3."],
+  ["D","Complétez le verset : « Écoute, Israël : l'Éternel notre Dieu est ... »","le seul Éternel",["le Dieu des armées","le Dieu de nos pères","le Dieu très-haut"],"Deutéronome 6, verset 4."],
+  ["D","Complétez le verset : « Fortifiez-vous et prenez courage ... car l'Éternel, ton Dieu, marche avec toi ; il ne ... »","te délaissera point",["t'oubliera","te punira","te corrigera"],"Deutéronome 31, verset 6."],
+  ["D","Complétez le verset : « Si mon peuple, qui porte mon nom, s'humilie, prie, cherche ma face et se détourne de ses mauvaises voies, ... »","je l'exaucerai des cieux",["je le bénirai sur la terre","je le protégerai des ennemis","je le guérirai de ses péchés"],"2 Chroniques 7, verset 14."],
+  ["D","Complétez le verset : « Heureux dès maintenant les morts qui meurent ... »","dans le Seigneur",["dans la foi","dans la paix","avec la grâce"],"Apocalypse 14, verset 13."],
+  ["D","Complétez le verset : « Vous êtes la lumière du monde. Une ville située sur une montagne ... »","ne peut pas être cachée",["ne peut pas être prise","brille au loin","se voit de la mer"],"Matthieu 5, verset 14."],
+  ["D","Complétez le verset : « Je vous laisse la paix, je vous donne ... »","ma paix",["ma joie","ma force","ma loi"],"Jean 14, verset 27."],
+  ["D","Complétez le verset : « Si Dieu est pour nous, ... »","qui sera contre nous ?",["qui nous jugera ?","qui nous séparera ?","qui nous ébranlera ?"],"Romains 8, verset 31."],
+  ["D","Complétez le verset : « Prenez mon joug sur vous et apprenez de moi, car je suis doux et ... de cœur »","humble",["sage","fort","patient"],"Matthieu 11, verset 29."],
+  ["D","Complétez le verset : « Attends l'Éternel ; fortifie-toi, ... et attends l'Éternel »","prends courage",["garde le silence","lève-toi","prie sans cesse"],"Psaume 27, verset 14."],
+  ["D","Complétez le verset : « Mais moi et ma maison, ... »","nous servirons l'Éternel",["nous adorerons Baal","nous quitterons ce pays","nous bâtirons un autel"],"Josué 24, verset 15."],
+  ["F","Devinette : Mon père voulut m'offrir en sacrifice sur une montagne, mais un bélier fut mis à ma place. Qui suis-je ?","Isaac",["Ismaël","Jacob","Ésaü"],"Genèse 22, versets 1 à 13."],
+  ["F","Devinette : Quand Sodome fut détruite, ma femme se retourna et devint une statue de sel. Qui suis-je ?","Lot",["Abraham","Harân","Nahor"],"Genèse 19, versets 24 à 26."],
+  ["M","Devinette : Je fus la femme que Jacob aima le plus, mais j'attendis longtemps avant d'avoir un enfant. Qui suis-je ?","Rachel",["Léa","Sara","Rébecca"],"Genèse 29 et 30."],
+  ["F","Devinette : Ma sœur fut préférée à moi, mais je donnai à mon mari six fils. Qui suis-je ?","Léa",["Rachel","Bilha","Zilpa"],"Genèse 29, verset 31 ; Genèse 30, versets 19 et 20."],
+  ["F","Devinette : Le plus jeune des fils de Jacob, je reçus une part de nourriture cinq fois plus grande que mes frères en Égypte. Qui suis-je ?","Benjamin",["Joseph","Ruben","Juda"],"Genèse 43, verset 34."],
+  ["F","Devinette : Je parlai pour mon frère devant le pharaon, puis je fabriquai un veau d'or. Qui suis-je ?","Aaron",["Moïse","Josué","Caleb"],"Exode 4, verset 14 ; Exode 32, versets 2 à 4."],
+  ["M","Devinette : Je suivis le panier de mon petit frère sur le Nil, puis je dansai avec un tambourin après la mer Rouge. Qui suis-je ?","Miriam",["Séphora","Déborah","Rahab"],"Exode 2, versets 4 à 8 ; Exode 15, versets 20 et 21."],
+  ["F","Devinette : Avec Josué, je fus l'un des deux espions qui firent confiance à Dieu pour entrer en Canaan. Qui suis-je ?","Caleb",["Othniel","Éléazar","Hur"],"Nombres 14, versets 6 à 9."],
+  ["F","Devinette : Je suis gaucher et je portai un poignard caché à ma droite sous mon vêtement. Qui suis-je ?","Ehud",["Gédéon","Othniel","Samson"],"Juges 3, versets 15 à 22."],
+  ["D","Devinette : J'ai fait un vœu imprudent au Seigneur : si je vainquais les Ammonites, je lui offrirais le premier qui sortirait de ma maison. Qui suis-je ?","Jephté",["Gédéon","Samson","Abdon"],"Juges 11, versets 30 et 31."],
+  ["F","Devinette : Ma femme était stérile, mais un ange vint nous annoncer la naissance d'un fils consacré à Dieu. Qui suis-je ?","Manoah",["Élimélek","Elkana","Mahlon"],"Juges 13."],
+  ["M","Devinette : Fille du roi Saül, je fus donnée en mariage à David, puis je le méprisai en le voyant danser devant l'arche. Qui suis-je ?","Mical",["Abigaïl","Bethsabée","Achinoam"],"2 Samuel 6, versets 16 à 23."],
+  ["D","Devinette : J'étais l'épouse d'un soldat hittite. Le roi me fit venir dans son palais, et mon fils Salomon devint roi. Qui suis-je ?","Bethsabée",["Mical","Abigaïl","Achinoam"],"2 Samuel 11, versets 2 à 5 ; 2 Samuel 12, verset 24."],
+  ["M","Devinette : Je fus l'épouse d'un homme riche et grossier nommé Nabal. Par un présent, je sauvai David de sa vengeance. Qui suis-je ?","Abigaïl",["Mical","Bethsabée","Achinoam"],"1 Samuel 25."],
+  ["M","Devinette : Je fis construire un palais d'ivoire à Samarie, et je voulus la vigne de mon voisin. Qui suis-je ?","Achab",["Omri","Jéroboam","Baasha"],"1 Rois 21, versets 1 à 16 ; 1 Rois 22, verset 39."],
+  ["M","Devinette : Épouse d'un roi d'Israël, je fus jetée par la fenêtre et mangée par les chiens. Qui suis-je ?","Jézabel",["Athalie","Hérodiade","Vashti"],"2 Rois 9, versets 30 à 37."],
+  ["D","Devinette : Je refusai de vendre à mon roi la vigne de mes pères, et je fus faussement accusé et lapidé. Qui suis-je ?","Naboth",["Nabal","Urie","Hiram"],"1 Rois 21, versets 1 à 14."],
+  ["D","Devinette : Soldat fidèle, je refusai de rentrer chez moi pendant que mes compagnons combattaient. Qui suis-je ?","Urie",["Joab","Abner","Nathan"],"2 Samuel 11, versets 8 à 11."],
+  ["M","Devinette : J'étouffai mon maître malade avec un linge mouillé, puis je devins roi de Syrie. Qui suis-je ?","Hazaël",["Ben-Hadad","Naaman","Rezon"],"2 Rois 8, versets 7 à 15."],
+  ["M","Devinette : Un jeune prophète m'oignit roi en secret, et je conduisis mon char à toute allure contre la maison d'Achab. Qui suis-je ?","Jéhu",["Joram","Achazia","Omri"],"2 Rois 9, versets 1 à 6 et 20."],
+  ["D","Devinette : Je reçus une lettre de menace de Sennachérib, je la déposai devant le Seigneur, et je reçus une délivrance. Qui suis-je ?","Ézéchias",["Josias","Manassé","Achaz"],"2 Rois 19, versets 14 à 19."],
+  ["D","Devinette : Je fus le roi le plus long à régner sur Juda, mais aussi l'un des plus mauvais, avant de me repentir pendant ma captivité. Qui suis-je ?","Manassé",["Amon","Achaz","Josias"],"2 Rois 21, verset 1 ; 2 Chroniques 33, versets 11 à 13."],
+  ["F","Devinette : Partie de Bethléem avec mon mari et mes fils, je revins en pleurant et je voulais qu'on m'appelle Mara. Qui suis-je ?","Noémi",["Ruth","Orpa","Anne"],"Ruth 1, versets 20 et 21."],
+  ["M","Devinette : Je laissai tomber exprès des épis pour une glaneuse, puis je l'épousai selon la loi du rachat. Qui suis-je ?","Booz",["Élimélek","Jessé","Obed"],"Ruth 2, versets 15 et 16 ; Ruth 4, versets 9 et 10."],
+  ["F","Devinette : Père de huit fils, je ne présentai pas le plus jeune au prophète, qui était venu consacrer un roi. Qui suis-je ?","Jessé",["Élimélek","Booz","Samuel"],"1 Samuel 16, versets 10 et 11."],
+  ["D","Devinette : Fils aîné de mon père, je fus impressionné par ma haute taille, mais Dieu ne regarde pas au visage. Qui suis-je ?","Éliab",["Abinadab","Chamma","Jonathan"],"1 Samuel 16, versets 6 et 7."],
+  ["M","Devinette : Commandant de l'armée de Saül, je soutins Ish-Bosheth, puis je passai du côté de David avant d'être tué par Joab. Qui suis-je ?","Abner",["Joab","Abiathar","Hushaï"],"2 Samuel 3, versets 6 à 27."],
+  ["D","Devinette : Commandant de David, je tuai deux généraux de manière traîtresse et je soutins Adonija. Qui suis-je ?","Joab",["Abner","Benaya","Abishaï"],"2 Samuel 3, verset 27 ; 1 Rois 1, verset 7."],
+  ["D","Devinette : Ami de David, je fus envoyé pour contrer le conseil d'Ahitophel pendant la révolte d'Absalom. Qui suis-je ?","Hushaï",["Ahitophel","Abiathar","Doëg"],"2 Samuel 15, versets 32 à 37."],
+  ["D","Devinette : Prophète attaché à David, je lui proposai trois fléaux après son recensement. Qui suis-je ?","Gad",["Nathan","Samuel","Élie"],"2 Samuel 24, versets 11 à 13."],
+  ["D","Devinette : Prophète de Moréschet, j'annonçai que Jérusalem deviendrait un champ labouré. Qui suis-je ?","Michée",["Amos","Osée","Joël"],"Michée 3, verset 12."],
+  ["F","Devinette : Je n'étais ni prophète ni fils de prophète, mais berger et cultivateur de sycomores. Qui suis-je ?","Amos",["Osée","Joël","Malachie"],"Amos 7, verset 14."],
+  ["D","Devinette : Fils de Bérékia, j'eus des visions de chevaux et de cavaliers, et j'annonçai un roi humble monté sur un ânon. Qui suis-je ?","Zacharie",["Aggée","Malachie","Joël"],"Zacharie 1, verset 8 ; Zacharie 9, verset 9."],
+  ["M","Devinette : Je fus l'oncle adoptif d'une reine perse, et je refusai de m'incliner devant Haman. Qui suis-je ?","Mardochée",["Haman","Assuérus","Néhémie"],"Esther 2, versets 5 à 7 ; Esther 3, verset 2."],
+  ["D","Devinette : Roi de Perse, je fis un banquet de cent quatre-vingts jours et je répudiai ma reine Vashti. Qui suis-je ?","Assuérus",["Cyrus","Darius","Artaxerxès"],"Esther 1, versets 1 à 12."],
+  ["D","Devinette : Le premier ami de Job à lui parler, je lui affirmai que les innocents ne périssent pas. Qui suis-je ?","Éliphaz",["Bildad","Tsophar","Élihou"],"Job 4, versets 1 à 9."],
+  ["D","Devinette : Descendant de David, je conduisis les premiers rapatriés de Babylone et je posai les fondations du Temple. Qui suis-je ?","Zorobabel",["Néhémie","Esdras","Josué"],"Esdras 3, versets 2 et 8 ; Zacharie 4, verset 9."],
+  ["F","Devinette : Âgée et stérile, j'attendis mon fils, et quand Marie vint me saluer, mon enfant tressaillit en moi. Qui suis-je ?","Élisabeth",["Anne","Marie","Marthe"],"Luc 1, versets 7, 24 et 41."],
+  ["M","Devinette : Pêcheur du lac, fils de Zébédée, je fus présent à la transfiguration, et je fus mis à mort par Hérode. Qui suis-je ?","Jacques",["Jean","André","Pierre"],"Marc 9, verset 2 ; Actes 12, verset 2."],
+  ["F","Devinette : Frère de Simon-Pierre, je fus l'un des premiers disciples, et je menai mon frère à Jésus. Qui suis-je ?","André",["Philippe","Jacques","Barthélemy"],"Jean 1, versets 40 à 42."],
+  ["M","Devinette : Originaire de Bethsaïda, je dis à Nathanaël : « Viens et vois ». Qui suis-je ?","Philippe",["André","Thomas","Matthieu"],"Jean 1, versets 43 à 46."],
+  ["F","Devinette : Compagnon de Paul, je fus battu et jeté en prison à Philippes, mais nous chantions à minuit. Qui suis-je ?","Silas",["Barnabé","Timothée","Tite"],"Actes 16, versets 23 à 25."],
+  ["D","Devinette : Grec, je fus envoyé par Paul en Crète pour établir des anciens dans chaque ville. Qui suis-je ?","Tite",["Timothée","Silas","Onésime"],"Tite 1, verset 5."],
+  ["M","Devinette : Compagnon de Paul et de Barnabé, j'ai écrit le plus court des évangiles, d'après le témoignage de Pierre. Qui suis-je ?","Marc",["Luc","Matthieu","Barnabé"],"Colossiens 4, verset 10 ; Actes 12, verset 12."],
+  ["D","Devinette : Centurion romain de la cohorte italienne, je priais Dieu, et un ange me dit d'envoyer chercher Pierre à Joppé. Qui suis-je ?","Corneille",["Julius","Félix","Lysias"],"Actes 10, versets 1 à 6."],
+  ["D","Devinette : Avec mon mari, je fabriquais des tentes à Corinthe, et nous avons accueilli Paul chez nous. Qui suis-je ?","Priscille",["Lydie","Phoébé","Marthe"],"Actes 18, versets 2 et 3."],
+  ["D","Devinette : Juif originaire du Pont, je fabriquais des tentes avec Paul à Corinthe, et j'expliquai la voie de Dieu à Apollos. Qui suis-je ?","Aquilas",["Silas","Barnabé","Ananias"],"Actes 18, versets 2 et 26."],
+  ["D","Devinette : Juif d'Alexandrie, éloquent et versé dans les Écritures, je fus repris en privé pour mieux connaître le baptême. Qui suis-je ?","Apollos",["Aquilas","Timothée","Barnabé"],"Actes 18, versets 24 à 26."],
+  ["D","Devinette : Chrétien de Colosses, Paul m'écrivit une lettre pour que j'accueille mon esclave fugitif comme un frère. Qui suis-je ?","Philémon",["Onésime","Tite","Épaphras"],"Philémon, versets 1 et 16."],
+  ["M","Devinette : Disciple de Damas, je reçus l'ordre de Dieu d'aller rendre la vue à un persécuteur nommé Saul. Qui suis-je ?","Ananias",["Barnabé","Silas","Étienne"],"Actes 9, versets 10 à 17."],
+  ["D","Devinette : Avec mon mari, j'ai caché une partie du prix d'un champ vendu, et nous avons menti à l'Esprit. Qui suis-je ?","Saphira",["Dorcas","Lydie","Anne"],"Actes 5, versets 1 et 2."],
+  ["F","Devinette : Disciple de Joppé, je faisais beaucoup de bien et des tuniques pour les veuves, puis je fus rendue à la vie par Pierre. Qui suis-je ?","Dorcas",["Lydie","Priscille","Anne"],"Actes 9, versets 36 à 41."],
+  ["D","Devinette : Pharisien respecté, je conseillai au Sanhédrin de laisser les apôtres tranquilles : si ce projet vient des hommes, il disparaîtra. Qui suis-je ?","Gamaliel",["Nicodème","Caïphe","Simon"],"Actes 5, versets 34 à 39."],
+  ["D","Devinette : Successeur de Félix, je dis à Paul : « Tu es fou, Paul ». Qui suis-je ?","Festus",["Félix","Agrippa","Ponce Pilate"],"Actes 26, verset 24."],
+  ["D","Devinette : Roi juif, j'ai dit à Paul : « Tu me persuades presque de devenir chrétien. » Qui suis-je ?","Agrippa",["Festus","Félix","Hérode Antipas"],"Actes 26, verset 28."],
+  ["D","Devinette : Sœur du roi Agrippa, j'écoutai la défense de Paul à Césarée, avec mon frère. Qui suis-je ?","Bérénice",["Drusilla","Lydie","Priscille"],"Actes 25, versets 13 et 23."],
+  ["F","Devinette : Juive, je fus l'épouse du gouverneur Félix, et nous écoutâmes Paul parler de la foi en Christ. Qui suis-je ?","Drusilla",["Bérénice","Hérodiade","Priscille"],"Actes 24, versets 24 à 26."],
+  ["M","Devinette : Grand prêtre, je dis qu'il valait mieux qu'un seul homme meure pour le peuple. Qui suis-je ?","Caïphe",["Anne","Ananias","Gamaliel"],"Jean 11, versets 49 et 50."],
+  ["F","Devinette : Détenu pour meurtre, la foule réclama ma libération à la place de Jésus. Qui suis-je ?","Barabbas",["Lazare","Zachée","Jaïr"],"Marc 15, versets 7 à 11."],
+  ["D","Devinette : Apôtre, je demandai à Jésus pourquoi il se manifesterait à nous et non au monde. Qui suis-je ?","Jude (Thaddée)",["Jacques","Simon","Barthélemy"],"Jean 14, verset 22."],
+  ["D","Devinette : Membre des Douze, je porte un surnom qui évoque le mouvement opposé à Rome. Qui suis-je ?","Simon le Zélote",["Simon Pierre","Barthélemy","Jacques d'Alphée"],"Matthieu 10, verset 4."],
+  ["F","Quel verset se trouve en Psaume 34, verset 8 ?","Goûtez et voyez que l'Éternel est bon",["Cherchez le Seigneur et vivez","Ne craignez rien, je suis avec vous","Confiez-vous en l'Éternel pour toujours"],"Psaume 34, verset 8."],
+  ["F","Complétez le verset : « Arrêtez et ... que je suis Dieu »","sachez",["sentez","voyez","croyez"],"Psaume 46, verset 11."],
+  ["F","Quel verset se trouve en Psaume 56, verset 4 ?","En Dieu je me confie : je ne crains rien",["Dieu est le rocher de mon cœur","L'Éternel est compatissant et miséricordieux","Que tout ce qui respire loue l'Éternel"],"Psaume 56, verset 4."],
+  ["F","Complétez le verset : « Tu es un Dieu ... et miséricordieux »","compatissant",["bon","fidèle","saint"],"Psaume 86, verset 15."],
+  ["F","Quel verset se trouve en Psaume 103, verset 8 ?","Lent à la colère et riche en bonté",["Un cœur nouveau et un esprit nouveau","Le royaume des cieux est à eux","Heureux les pauvres en esprit"],"Psaume 103, verset 8."],
+  ["F","Complétez le verset : « La crainte de l'Éternel est le ... de la sagesse »","commencement",["fondement","sommet","prix"],"Psaume 111, verset 10."],
+  ["F","Quel verset se trouve en Psaume 130, verset 5 ?","Mon âme espère en l'Éternel, j'espère en sa parole",["Je me confie en sa miséricorde","Il est mon rocher","Il n'est point de salut en dehors de lui"],"Psaume 130, verset 5."],
+  ["F","Complétez le verset : « Sonde-moi, ô Dieu, et connais ... »","mon cœur",["mes pensées","mes pas","ma voix"],"Psaume 139, verset 23."],
+  ["F","Quel verset se trouve en Psaume 143, verset 8 ?","Fais-moi entendre dès le matin ta bonté",["Le nom de l'Éternel est une tour forte","Que tout ce qui respire loue l'Éternel","Sonde-moi, ô Dieu, et connais mon cœur"],"Psaume 143, verset 8."],
+  ["F","Complétez le verset : « Reconnais-le dans toutes tes ... »","voies",["pensées","paroles","œuvres"],"Proverbes 3, verset 6."],
+  ["F","Quel verset se trouve en Proverbes 10, verset 12 ?","L'amour couvre toutes les fautes",["Honore l'Éternel avec tes biens","Un cœur calme est la vie du corps","La victoire appartient à l'Éternel"],"Proverbes 10, verset 12."],
+  ["F","Complétez le verset : « Celui qui fréquente les sages ... sage »","devient",["reste","parle","vit"],"Proverbes 13, verset 20."],
+  ["F","Quel verset se trouve en Proverbes 18, verset 10 ?","Le nom de l'Éternel est une tour forte",["La haine excite les querelles","Une bonne renommée vaut mieux que de grandes richesses","Celui qui a pitié du pauvre prête à l'Éternel"],"Proverbes 18, verset 10."],
+  ["F","Complétez le verset : « Celui qui a pitié du pauvre prête à ... »","l'Éternel",["son voisin","ses frères","un roi"],"Proverbes 19, verset 17."],
+  ["F","Quel verset se trouve en Proverbes 22, verset 1 ?","Une bonne renommée vaut mieux que de grandes richesses",["Mieux vaut être deux que seul","Si ton ennemi a faim, donne-lui du pain à manger","Une bonne parole le réjouit"],"Proverbes 22, verset 1."],
+  ["F","Complétez le verset : « Si ton ennemi a faim, donne-lui du ... à manger »","pain",["riz","vin","miel"],"Proverbes 25, verset 21."],
+  ["F","Quel verset se trouve en Proverbes 31, verset 30 ?","La femme qui craint l'Éternel est digne de louanges",["Une bonne parole le réjouit","Le nom de l'Éternel est une tour forte","L'amour couvre toutes les fautes"],"Proverbes 31, verset 30."],
+  ["F","Complétez le verset : « Mieux vaut être deux que ... »","seul",["perdu","triste","sans maître"],"Ecclésiaste 4, verset 9."],
+  ["F","Quel verset se trouve en Ésaïe 26, verset 3 ?","Paix parfaite à celui dont la pensée s'appuie sur toi",["C'est dans le calme et la confiance que sera votre force","Je t'ai appelé par ton nom","Mes voies surpassent les vôtres"],"Ésaïe 26, verset 3."],
+  ["F","Complétez le verset : « Ne crains rien, car je t'ai racheté ; je t'ai appelé par ton ... »","nom",["prénom","titre","surnom"],"Ésaïe 43, verset 1."],
+  ["F","Quel verset se trouve en Ésaïe 43, verset 2 ?","Quand tu traverseras les eaux, je serai avec toi",["Je ne t'oublierai pas","Mes pensées ne sont pas vos pensées","Un cœur nouveau et un esprit nouveau"],"Ésaïe 43, verset 2."],
+  ["F","Complétez le verset : « Une femme oublie-t-elle son enfant ? Je ne t'... pas »","oublierai",["quitterai","délaisserai","rejetterai"],"Ésaïe 49, verset 15."],
+  ["F","Quel verset se trouve en Ésaïe 55, verset 9 ?","Mes voies surpassent les vôtres",["Mes pensées ne sont pas vos pensées","Je t'ai aimé d'un amour éternel","Quand tu traverseras les eaux, je serai avec toi"],"Ésaïe 55, verset 9."],
+  ["F","Complétez le verset : « Avant de t'avoir formé dans le ventre de ta mère, je te ... »","connaissais",["voyais","nommais","bénissais"],"Jérémie 1, verset 5."],
+  ["F","Quel verset se trouve en Jérémie 31, verset 3 ?","Je t'ai aimé d'un amour éternel",["Les yeux de l'Éternel parcourent toute la terre","Je ne t'oublierai pas","Ce qui est impossible aux hommes est possible à Dieu"],"Jérémie 31, verset 3."],
+  ["F","Complétez le verset : « Je vous donnerai un cœur ..., et je mettrai en vous un esprit nouveau »","nouveau",["pur","docile","ferme"],"Ézéchiel 36, verset 26."],
+  ["F","Quel verset se trouve en Ézéchiel 37, verset 5 ?","Voici, je vais faire entrer en vous un esprit, et vous vivrez",["Les sages brilleront comme la splendeur du firmament","Efforcons-nous de connaître l'Éternel","Je vous donnerai un cœur nouveau"],"Ézéchiel 37, verset 5."],
+  ["F","Complétez le verset : « Les sages brilleront comme la ... du firmament »","splendeur",["lumière","gloire","beauté"],"Daniel 12, verset 3."],
+  ["F","Quel verset se trouve en Osée 6, verset 3 ?","Efforcons-nous de connaître l'Éternel",["Qui est un Dieu comme toi ?","Le nom de l'Éternel est une tour forte","Honore l'Éternel avec tes biens"],"Osée 6, verset 3."],
+  ["F","Complétez le verset : « Qui est un Dieu comme toi, qui pardonne l'... ? »","iniquité",["offense","faute","colère"],"Michée 7, verset 18."],
+  ["F","Quel verset se trouve en Nahum 1, verset 7 ?","L'Éternel est bon, il est une forteresse au jour de la détresse",["Quand même le figuier ne fleurirait pas","La gloire de cette dernière maison sera plus grande","Ni par la force, ni par la puissance"],"Nahum 1, verset 7."],
+  ["F","Complétez le verset : « Je veux me ... en l'Éternel »","réjouir",["confier","glorifier","taire"],"Habacuc 3, verset 18."],
+  ["F","Quel verset se trouve en Zacharie 4, verset 6 ?","Ni par la force, ni par la puissance, mais par mon Esprit",["Apportez à la maison du trésor la dîme entière","La gloire de cette dernière maison sera plus grande","L'Éternel est bon, il est une forteresse"],"Zacharie 4, verset 6."],
+  ["F","Complétez le verset : « Apportez à la maison du trésor la ... entière »","dîme",["récolte","moitié","part"],"Malachie 3, verset 10."],
+  ["M","Quel verset se trouve en Matthieu 5, verset 3 ?","Le royaume des cieux est à eux",["Heureux ceux qui pleurent, car ils seront consolés","Heureux les miséricordieux","Heureux ceux qui ont le cœur pur"],"Matthieu 5, verset 3."],
+  ["M","Complétez le verset : « Heureux ceux qui pleurent, car ils seront ... »","consolés",["relèvés","récompensés","accueillis"],"Matthieu 5, verset 4."],
+  ["M","Quel verset se trouve en Matthieu 5, verset 7 ?","Heureux les miséricordieux, car ils obtiendront miséricorde",["Ils verront Dieu","Ils seront appelés fils de Dieu","Ils seront exaltés"],"Matthieu 5, verset 7."],
+  ["M","Complétez le verset : « Heureux ceux qui sont persécutés pour la ... »","justice",["foi","vérité","paix"],"Matthieu 5, verset 10."],
+  ["M","Quel verset se trouve en Matthieu 5, verset 44 ?","Aimez vos ennemis, et priez pour ceux qui vous persécutent",["Ne vous inquiétez de rien","Nul ne peut servir deux maîtres","Vous avez reçu gratuitement, donnez gratuitement"],"Matthieu 5, verset 44."],
+  ["M","Complétez le verset : « Si vous pardonnez aux hommes leurs offenses, votre Père céleste vous ... aussi »","pardonnera",["bénira","guidera","protégera"],"Matthieu 6, verset 14."],
+  ["M","Quel verset se trouve en Matthieu 6, verset 24 ?","Nul ne peut servir deux maîtres",["La moisson est abondante, mais les ouvriers sont peu nombreux","Mon joug est doux","Le Fils de l'homme est venu pour servir"],"Matthieu 6, verset 24."],
+  ["M","Complétez le verset : « La moisson est abondante, mais les ouvriers sont peu ... »","nombreux",["sages","fidèles","prêts"],"Matthieu 9, verset 37."],
+  ["M","Quel verset se trouve en Matthieu 10, verset 8 ?","Vous avez reçu gratuitement, donnez gratuitement",["Nul ne peut servir deux maîtres","Laissez les petits enfants venir à moi","Tout est possible à celui qui croit"],"Matthieu 10, verset 8."],
+  ["M","Complétez le verset : « Mon joug est doux, et mon fardeau est ... »","léger",["lourd","dur","pesant"],"Matthieu 11, verset 30."],
+  ["M","Quel verset commence par : « Que sert-il à un homme de gagner le monde ... » ?","Que sert-il à un homme de gagner le monde",["Heureux les doux, car ils hériteront la terre","Ce qui est impossible aux hommes est possible à Dieu","Demandez, et il vous sera donné"],"Matthieu 16, verset 26."],
+  ["M","Complétez le verset : « Laissez les petits enfants venir à ... »","moi",["vous","la maison","ma table"],"Matthieu 19, verset 14."],
+  ["M","Quel verset se trouve en Matthieu 22, verset 39 ?","Tu aimeras ton prochain comme toi-même",["Tu aimeras le Seigneur ton Dieu de tout ton cœur","Vous êtes le sel de la terre","Heureux les pacifiques"],"Matthieu 22, verset 39."],
+  ["M","Complétez le verset : « Ce que vous avez fait à l'un de ces plus petits de mes frères, c'est à moi que vous l'avez ... »","fait",["donné","dit","promis"],"Matthieu 25, verset 40."],
+  ["M","Quel verset se trouve en Marc 9, verset 23 ?","Tout est possible à celui qui croit",["Ce qui est impossible aux hommes est possible à Dieu","Tu aimeras ton prochain comme toi-même","Je suis le pain de vie"],"Marc 9, verset 23."],
+  ["M","Complétez le verset : « Le Fils de l'homme est venu pour servir et donner sa vie en ... »","rançon",["offrande","échange","récompense"],"Marc 10, verset 45."],
+  ["M","Quel verset se trouve en Luc 15, verset 7 ?","Il y aura plus de joie dans le ciel pour un pécheur qui se repent",["Vous êtes la lumière du monde","Mon joug est doux","Nul ne peut servir deux maîtres"],"Luc 15, verset 7."],
+  ["M","Complétez le verset : « Ce qui est impossible aux hommes est ... à Dieu »","possible",["facile","connu","réservé"],"Luc 18, verset 27."],
+  ["M","Quel verset se trouve en Jean 1, verset 12 ?","Le pouvoir de devenir enfants de Dieu",["Les yeux de l'Éternel parcourent toute la terre","Heureux les doux","Je ne t'oublierai pas"],"Jean 1, verset 12."],
+  ["M","Complétez le verset : « Voici l'Agneau de Dieu, qui ôte le ... du monde »","péché",["mal","mensonge","deuil"],"Jean 1, verset 29."],
+  ["M","Quel verset se trouve en Jean 3, verset 17 ?","Dieu n'a pas envoyé son Fils pour juger le monde",["Il y aura plus de joie dans le ciel","Mon joug est doux","Le Fils de l'homme est venu pour servir"],"Jean 3, verset 17."],
+  ["M","Complétez le verset : « Dieu est ..., et ceux qui l'adorent doivent l'adorer en esprit et en vérité »","esprit",["lumière","amour","feu"],"Jean 4, verset 24."],
+  ["M","Quel verset se trouve en Jean 8, verset 36 ?","Si le Fils vous affranchit, vous serez réellement libres",["La vérité vous affranchira","Vous êtes la lumière","Je suis la résurrection et la vie"],"Jean 8, verset 36."],
+  ["M","Complétez le verset : « Je suis venu afin que les brebis aient la ... en abondance »","vie",["paix","joie","force"],"Jean 10, verset 10."],
+  ["M","Quel verset se trouve en Jean 13, verset 35 ?","À ceci tous reconnaîtront que vous êtes mes disciples",["Aimez-vous les uns les autres","Je prierai le Père","Demeurez en moi"],"Jean 13, verset 35."],
+  ["M","Complétez le verset : « Je prierai le Père, et il vous donnera un autre ... »","consolateur",["berger","juge","maître"],"Jean 14, verset 16."],
+  ["M","Quel verset se trouve en Jean 15, verset 4 ?","Demeurez en moi, et je demeurerai en vous",["Je suis le cep, vous êtes les sarments","Je suis le bon berger","Sanctifie-les par ta vérité"],"Jean 15, verset 4."],
+  ["M","Complétez le verset : « Sanctifie-les par ta ..., ta parole est la vérité »","vérité",["grâce","force","lumière"],"Jean 17, verset 17."],
+  ["M","Quel verset se trouve en Actes 1, verset 8 ?","Vous recevrez une puissance",["Quiconque invoquera le nom du Seigneur","Il n'y a de salut en aucun autre","C'est en lui que nous avons la vie"],"Actes 1, verset 8."],
+  ["M","Complétez le verset : « Quiconque invoquera le nom du Seigneur sera ... »","sauvé",["exaucé","béni","guéri"],"Actes 2, verset 21."],
+  ["M","Quel verset se trouve en Actes 4, verset 12 ?","Il n'y a de salut en aucun autre",["Vous recevrez une puissance","Ce qui est impossible aux hommes est possible à Dieu","Heureux les miséricordieux"],"Actes 4, verset 12."],
+  ["M","Complétez le verset : « Il y a plus de bonheur à ... qu'à recevoir »","donner",["servir","prier","pardonner"],"Actes 20, verset 35."],
+  ["M","Quel verset se trouve en Romains 1, verset 16 ?","Je n'ai pas honte de l'Évangile",["Aucune condamnation pour ceux qui sont en Jésus-Christ","Persévérants dans la prière","Le salaire du péché"],"Romains 1, verset 16."],
+  ["D","Complétez le verset : « Il n'y a donc maintenant aucune ... pour ceux qui sont en Jésus-Christ »","condamnation",["accusation","dette","peine"],"Romains 8, verset 1."],
+  ["D","Quel verset se trouve en Romains 8, verset 37 ?","Nous sommes plus que vainqueurs par celui qui nous a aimés",["Le monde passe, et sa convoitise aussi","Vaincs le mal par le bien","Il n'y a point de crainte dans l'amour"],"Romains 8, verset 37."],
+  ["D","Complétez le verset : « Réjouissez-vous dans l'espérance, patients dans la tribulation, persévérants dans la ... »","prière",["foi","louange","charité"],"Romains 12, verset 12."],
+  ["D","Quel verset se trouve en Romains 15, verset 13 ?","Que le Dieu de l'espérance vous remplisse de toute joie et de toute paix",["Vous êtes une race choisie","Soyez toujours joyeux ; priez sans cesse","Béni soit Dieu"],"Romains 15, verset 13."],
+  ["D","Complétez le verset : « La parole de la croix est une ... pour ceux qui périssent »","folie",["honte","vanité","énigme"],"1 Corinthiens 1, verset 18."],
+  ["D","Quel verset se trouve en 1 Corinthiens 2, verset 9 ?","Ce que l'œil n'a point vu",["Votre corps est le temple du Saint-Esprit","Votre travail n'est pas vain dans le Seigneur","Si quelqu'un est en Christ, c'est une nouvelle créature"],"1 Corinthiens 2, verset 9."],
+  ["D","Complétez le verset : « Votre corps est le ... du Saint-Esprit »","temple",["vêtement","trésor","frère"],"1 Corinthiens 6, verset 19."],
+  ["D","Quel verset se trouve en 1 Corinthiens 15, verset 58 ?","Votre travail n'est pas vain dans le Seigneur",["Le fruit de l'Esprit, c'est l'amour","Vivre c'est Christ","Ce que l'œil n'a point vu"],"1 Corinthiens 15, verset 58."],
+  ["D","Complétez le verset : « Si quelqu'un est en Christ, c'est une ... créature »","nouvelle",["bonne","petite","sainte"],"2 Corinthiens 5, verset 17."],
+  ["D","Quel verset se trouve en 2 Corinthiens 5, verset 21 ?","Celui qui n'a point connu le péché, Dieu l'a fait péché pour nous",["Je vis, mais ce n'est plus moi qui vis","Ta parole est une lampe","Sanctifie-les par ta vérité"],"2 Corinthiens 5, verset 21."],
+  ["D","Complétez le verset : « Je vis, mais ce n'est plus moi qui vis, c'est Christ qui ... en moi »","vit",["parle","agit","règne"],"Galates 2, verset 20."],
+  ["D","Quel verset se trouve en Galates 5, verset 22 ?","L'amour, la joie, la paix",["Béni soit Dieu","Heureux les pacifiques","Recherchez les choses d'en haut"],"Galates 5, verset 22."],
+  ["D","Complétez le verset : « À celui qui peut faire infiniment plus que tout ce que nous ... »","demandons",["espérons","pensons","désirons"],"Éphésiens 3, verset 20."],
+  ["D","Quel verset se trouve en Philippiens 1, verset 21 ?","Vivre c'est Christ, et mourir est un gain",["Heureux les pauvres en esprit","Fais-moi entendre dès le matin ta bonté","Votre travail n'est pas vain"],"Philippiens 1, verset 21."],
+  ["D","Complétez le verset : « Recherchez les choses ... »","d'en haut",["de la terre","du monde","de la chair"],"Colossiens 3, verset 2."],
+  ["D","Quel verset se trouve en Colossiens 3, verset 15 ?","Que la paix de Christ règne dans vos cœurs",["Priez sans cesse","Recherchez les choses d'en haut","Efforce-toi de te présenter à Dieu approuvé"],"Colossiens 3, verset 15."],
+  ["D","Complétez le verset : « Priez ... » (1 Thessaloniciens 5, verset 17)","sans cesse",["chaque matin","avec foi","en secret"],"1 Thessaloniciens 5, verset 17."],
+  ["D","Quel verset se trouve en 2 Timothée 2, verset 15 ?","Efforce-toi de te présenter à Dieu approuvé",["Approchez-vous de Dieu","Considérons-nous les uns les autres","Priez sans cesse"],"2 Timothée 2, verset 15."],
+  ["D","Complétez le verset : « Considérons-nous les uns les autres, pour nous exciter à l'... »","amour",["œuvre","prière","sagesse"],"Hébreux 10, verset 24."],
+  ["D","Quel verset se trouve en Hébreux 12, verset 2 ?","Fixons les regards sur Jésus, le chef et le consommateur de la foi",["Approchez-vous de Dieu","Le monde passe, et sa convoitise aussi","Nous, nous aimons, parce qu'il nous a aimés le premier"],"Hébreux 12, verset 2."],
+  ["D","Complétez le verset : « Approchez-vous de Dieu, et il ... de vous »","s'approchera",["viendra","répondra","vous bénira"],"Jacques 4, verset 8."],
+  ["D","Quel verset se trouve en 1 Pierre 2, verset 9 ?","Vous êtes une race choisie, un sacerdoce royal",["Soyez toujours prêts à répondre","Le monde passe","Vous êtes la lumière du monde"],"1 Pierre 2, verset 9."],
+  ["D","Complétez le verset : « Soyez toujours prêts à répondre à quiconque vous demande raison de ... »","l'espérance",["la foi","la charité","la paix"],"1 Pierre 3, verset 15."],
+  ["D","Quel verset se trouve en 1 Jean 2, verset 17 ?","Le monde passe, et sa convoitise aussi",["Il n'y a point de crainte dans l'amour","Nous, nous aimons, parce qu'il nous a aimés le premier","Fixons les regards sur Jésus"],"1 Jean 2, verset 17."],
+  ["D","Complétez le verset : « Nous, nous aimons, parce qu'il nous a ... le premier »","aimés",["appelés","choisis","guidés"],"1 Jean 4, verset 19."],
+  ["D","Quel verset se trouve en Apocalypse 22, verset 5 ?","Il n'y aura plus de nuit",["Dieu essuiera toute larme de leurs yeux","Heureux dès maintenant les morts","Voici, je me tiens à la porte et je frappe"],"Apocalypse 22, verset 5."],
+  ["D","Complétez le verset : « Dieu essuiera toute ... de leurs yeux »","larme",["douleur","tristesse","pierre"],"Apocalypse 7, verset 17."],
+  ["D","Quel verset se trouve en Psaume 1, verset 1 ?","Heureux l'homme qui ne marche pas dans le conseil des méchants",["Comme une biche soupire après les courants d'eau","Je serre ta parole dans mon cœur","Souviens-toi de ton Créateur"],"Psaume 1, verset 1."],
+  ["D","Complétez le verset : « Abram crut à l'Éternel, qui le lui ... à justice »","imputa",["promit","donna","reconnut"],"Genèse 15, verset 6."],
+  ["D","Quel verset se trouve en Exode 3, verset 14 ?","Je suis celui qui suis",["Je suis l'Alpha et l'Oméga","Je suis le chemin, la vérité et la vie","Je suis le pain de vie"],"Exode 3, verset 14."],
+  ["D","Complétez le verset : « Que l'Éternel te bénisse et te ... »","garde",["protège","console","fortifie"],"Nombres 6, verset 24."],
+  ["D","Quel verset se trouve en 1 Samuel 16, verset 7 ?","L'Éternel regarde au cœur",["Les yeux de l'Éternel parcourent toute la terre","La joie de l'Éternel est votre force","Un cœur nouveau et un esprit nouveau"],"1 Samuel 16, verset 7."],
+  ["D","Complétez le verset : « Les yeux de l'Éternel parcourent toute la ... »","terre",["ville","nuit","mer"],"2 Chroniques 16, verset 9."]
+];
+
+const BANK_SIZE = QUESTIONS.length;
+const $ = id => document.getElementById(id);
+const app = $('app');
+let cur = null; // quiz en cours
+
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function save(){
+  window.claude?.hot?.snapshot?.(() => ({qz: cur}));
+}
+
+function showHome(){
+  cur = null;
+  save();
+  app.innerHTML = '';
+  app.appendChild(el('p', 'intro', 'La bibliothèque contient ' + BANK_SIZE + ' questions de niveau facile, moyen et difficile. Chaque quiz tire au hasard ' + QUIZ_SIZE + ' questions, mélangées.'));
+  const b = el('button', 'primary', '🎲 Commencer un quiz');
+  b.onclick = newQuiz;
+  app.appendChild(b);
+}
+
+function newQuiz(){
+  cur = {
+    ids: shuffle(QUESTIONS.map((_, i) => i)).slice(0, QUIZ_SIZE),
+    pos: 0,
+    score: 0,
+    answered: false,
+    log: [],
+    lv: {F: [0, 0], M: [0, 0], D: [0, 0]}
+  };
+  showQuestion();
+  save();
+}
+
+function showQuestion(){
+  app.innerHTML = '';
+  const q = QUESTIONS[cur.ids[cur.pos]];
+
+  const top = el('div', 'topbar');
+  top.appendChild(el('span', '', 'Quiz biblique'));
+  top.appendChild(el('span', '', 'Question ' + (cur.pos + 1) + ' / ' + cur.ids.length + ' · Score ' + cur.score));
+  app.appendChild(top);
+
+  app.appendChild(el('span', 'badge ' + q[0], NIVEAUX[q[0]]));
+
+  const card = el('section', 'card');
+  card.appendChild(el('p', 'question', q[1]));
+  const box = el('div', 'choices');
+  shuffle([q[2], ...q[3]]).forEach(txt => {
+    const b = el('button', 'choice', txt);
+    b.onclick = () => choose(txt);
+    box.appendChild(b);
+  });
+  card.appendChild(box);
+  card.appendChild(el('p', 'feedback', ''));
+  app.appendChild(card);
+
+  const next = el('button', 'primary', cur.pos + 1 < cur.ids.length ? 'Question suivante' : 'Voir le résultat');
+  next.id = 'next';
+  next.hidden = true;
+  next.onclick = nextQuestion;
+  app.appendChild(next);
+
+  const quit = el('button', 'ghost', 'Quitter ce quiz');
+  quit.onclick = showHome;
+  app.appendChild(quit);
+}
+
+function choose(txt){
+  if (cur.answered) return;
+  cur.answered = true;
+  const q = QUESTIONS[cur.ids[cur.pos]];
+  const ok = txt === q[2];
+  cur.lv[q[0]][1]++;
+  if (ok){
+    cur.score++;
+    cur.lv[q[0]][0]++;
+  }
+  (cur.log ||= []).push({i: cur.ids[cur.pos], chosen: txt, ok});
+  const buttons = [...app.querySelectorAll('.choice')];
+  buttons.forEach(b => {
+    if (b.textContent === txt) b.classList.add(ok ? 'ok' : 'ko');
+    if (!ok && b.textContent === q[2]) b.classList.add('ok');
+    b.disabled = true;
+  });
+  const fb = app.querySelector('.feedback');
+  fb.className = 'feedback ' + (ok ? 'ok' : 'ko');
+  fb.textContent = (ok ? '✅ Bonne réponse ! ' : '❌ La bonne réponse était : ' + q[2] + '. ') + q[4];
+  app.querySelector('.topbar span:last-child').textContent = 'Question ' + (cur.pos + 1) + ' / ' + cur.ids.length + ' · Score ' + cur.score;
+  $('next').hidden = false;
+  save();
+}
+
+function nextQuestion(){
+  cur.pos++;
+  cur.answered = false;
+  if (cur.pos >= cur.ids.length) showEnd();
+  else showQuestion();
+  save();
+}
+
+function showEnd(){
+  const total = cur.ids.length;
+  const lv = cur.lv;
+  const score = cur.score;
+  const log = cur.log || [];
+  cur = null;
+  save();
+  app.innerHTML = '';
+  const card = el('section', 'card result');
+  card.appendChild(el('h2', '', 'Quiz terminé !'));
+  card.appendChild(el('p', 'big', 'Score : ' + score + ' / ' + total));
+  ['F', 'M', 'D'].forEach(k => {
+    card.appendChild(el('p', '', NIVEAUX[k] + ' : ' + lv[k][0] + ' / ' + lv[k][1]));
+  });
+  app.appendChild(card);
+  const corr = el('section', 'card');
+  corr.appendChild(el('h2', '', 'Correction'));
+  log.forEach((r, n) => {
+    const q = QUESTIONS[r.i];
+    const item = el('div', 'corr ' + (r.ok ? 'ok' : 'ko'));
+    item.appendChild(el('p', 'question', (n + 1) + '. ' + q[1]));
+    item.appendChild(el('p', 'sel', 'Votre réponse : ' + r.chosen + (r.ok ? ' ✅' : ' ❌')));
+    if (!r.ok) item.appendChild(el('p', 'sel', 'Bonne réponse : ' + q[2]));
+    item.appendChild(el('p', 'expl', q[4]));
+    corr.appendChild(item);
+  });
+  app.appendChild(corr);
+  const again = el('button', 'primary', 'Nouveau quiz de ' + QUIZ_SIZE + ' questions');
+  again.onclick = newQuiz;
+  app.appendChild(again);
+  const home = el('button', 'ghost', 'Retour à l\'accueil');
+  home.onclick = showHome;
+  app.appendChild(home);
+}
+
+function start(d = {}){
+  const s = d.qz;
+  if (s && Array.isArray(s.ids) && s.ids.length && s.ids.every(i => QUESTIONS[i]) && s.pos < s.ids.length){
+    cur = s;
+    if (cur.answered){
+      cur.pos++;
+      cur.answered = false;
+    }
+    if (cur.pos >= cur.ids.length) showEnd();
+    else showQuestion();
+    save();
+  } else {
+    showHome();
+  }
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
